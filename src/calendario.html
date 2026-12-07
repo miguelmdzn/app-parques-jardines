@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calendario · Parques y Jardines</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="toast" class="toast hidden" role="status">
+      <span id="toastMessage"></span>
+      <button type="button" id="toastClose" aria-label="Cerrar">&times;</button>
+    </div>
+
+    <div class="app-shell">
+      <div id="appSidebarMount"></div>
+      <script src="sidebar.js"></script>
+
+      <main class="app-main">
+        <header class="page-head">
+          <p class="eyebrow">Agenda</p>
+          <h1>Calendario</h1>
+          <p class="lede">Aquí se ven las solicitudes pendientes y los días en que ya hay una poda o una pipa programada.</p>
+        </header>
+
+        <section class="cal-layout">
+          <article class="panel">
+            <div class="cal-nav">
+              <button class="btn btn-secondary" type="button" id="mesAnterior">Mes anterior</button>
+              <h2 id="tituloMes"></h2>
+              <div>
+                <button class="btn btn-secondary" type="button" id="mesHoy">Hoy</button>
+                <button class="btn btn-secondary" type="button" id="mesSiguiente">Mes siguiente</button>
+              </div>
+            </div>
+            <div class="legend">
+              <span><i class="dot-pendiente"></i> Pendiente</span>
+              <span><i class="dot-programado"></i> Programado</span>
+              <span><i class="dot-realizado"></i> Realizado</span>
+              <span><i class="dot-poda"></i> Poda</span>
+              <span><i class="dot-agua"></i> Pipa</span>
+            </div>
+            <div class="toolbar">
+              <select class="toolbar-select" id="filtroTipo">
+                <option value="todas">Podas y pipas</option>
+                <option value="poda">Solo podas</option>
+                <option value="pipa">Solo pipas</option>
+              </select>
+            </div>
+            <div class="cal-grid" id="calendario"></div>
+          </article>
+
+          <div class="side-stack">
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2 id="tituloDia">Día seleccionado</h2>
+                  <p id="resumenDia"></p>
+                </div>
+              </div>
+              <div class="mini-list" id="listaDia"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Pendientes sin fecha</h2>
+                  <p>Todavía no tienen día programado.</p>
+                </div>
+              </div>
+              <div class="mini-list" id="listaPendientes"></div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="calendario.js"></script>
+  </body>
+</html>

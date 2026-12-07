@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Parques y Jardines</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="toast" class="toast hidden" role="status">
+      <span id="toastMessage"></span>
+      <button type="button" id="toastClose" aria-label="Cerrar">&times;</button>
+    </div>
+
+    <div class="app-shell">
+      <div id="appSidebarMount"></div>
+      <script src="sidebar.js"></script>
+
+      <main class="app-main">
+        <header class="page-head">
+          <p class="eyebrow">Servicios públicos</p>
+          <h1>Parques y Jardines</h1>
+          <p class="lede">Registra, organiza y da seguimiento a las podas de árboles y al suministro de agua en pipas.</p>
+        </header>
+
+        <section class="stat-grid" id="resumen">
+          <a class="stat-card" href="podas.html?estatus=Pendiente">
+            <span class="stat-label">Podas pendientes</span>
+            <strong class="stat-num" id="nPodasPendientes">—</strong>
+            <small>Por programar</small>
+          </a>
+          <a class="stat-card" href="podas.html?estatus=Programado">
+            <span class="stat-label">Podas programadas</span>
+            <strong class="stat-num" id="nPodasProgramadas">—</strong>
+            <small>Con fecha asignada</small>
+          </a>
+          <a class="stat-card" href="agua.html?estatus=Pendiente">
+            <span class="stat-label">Pipas pendientes</span>
+            <strong class="stat-num" id="nPipasPendientes">—</strong>
+            <small>Agua por entregar</small>
+          </a>
+          <a class="stat-card" href="agua.html?estatus=Programado">
+            <span class="stat-label">Pipas programadas</span>
+            <strong class="stat-num" id="nPipasProgramadas">—</strong>
+            <small>Con fecha asignada</small>
+          </a>
+        </section>
+
+        <section class="split">
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Fechas programadas</h2>
+                <p>Lo que sigue en la agenda y lo que ya se pasó de fecha.</p>
+              </div>
+              <a class="btn btn-secondary" href="calendario.html">Ver calendario</a>
+            </div>
+            <div class="list" id="listaProximas"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Accesos</h2>
+                <p>Los dos apartados trabajan por separado.</p>
+              </div>
+            </div>
+            <div class="list">
+              <a class="list-item" href="podas.html"><span><strong>Agenda de podas</strong><span>Permiso, árboles, solicitante y estatus.</span></span></a>
+              <a class="list-item" href="agua.html"><span><strong>Agua en pipas</strong><span>Solicitud, comunidad y fecha programada.</span></span></a>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="inicio.js"></script>
+  </body>
+</html>

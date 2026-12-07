@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agenda de podas · Parques y Jardines</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="toast" class="toast hidden" role="status">
+      <span id="toastMessage"></span>
+      <button type="button" id="toastClose" aria-label="Cerrar">&times;</button>
+    </div>
+
+    <div class="app-shell">
+      <div id="appSidebarMount"></div>
+      <script src="sidebar.js"></script>
+
+      <main class="app-main">
+        <header class="page-head">
+          <p class="eyebrow">Apartado independiente</p>
+          <h1>Agenda de podas</h1>
+          <p class="lede">Anota cada solicitud de poda. El número de permiso puede quedar vacío hasta que se tenga.</p>
+        </header>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2 id="formTitle">Nueva solicitud de poda</h2>
+          </div>
+          <form id="formPoda" autocomplete="off">
+            <div class="form-grid">
+              <label class="field col-2">
+                <span class="field-label">Nombre del solicitante <span class="req">*</span></span>
+                <input class="field-input" id="nombre" required placeholder="Ej. María López Hernández">
+              </label>
+              <label class="field">
+                <span class="field-label">Teléfono</span>
+                <input class="field-input" id="telefono" type="tel" maxlength="20" placeholder="Ej. 456-123-4567">
+              </label>
+              <label class="field">
+                <span class="field-label">Número de permiso</span>
+                <input class="field-input" id="permiso" placeholder="Si ya se cuenta con él">
+              </label>
+              <label class="field col-2">
+                <span class="field-label">Dirección <span class="req">*</span></span>
+                <input class="field-input" id="direccion" required placeholder="Calle, número y referencia">
+              </label>
+              <label class="field">
+                <span class="field-label">Cantidad de árboles <span class="req">*</span></span>
+                <input class="field-input" id="cantidad" type="number" min="1" value="1" required>
+              </label>
+              <label class="field">
+                <span class="field-label">Fecha de recepción <span class="req">*</span></span>
+                <input class="field-input" id="fechaRecepcion" type="date" required>
+              </label>
+              <label class="field">
+                <span class="field-label">Estatus</span>
+                <select class="field-select" id="estatus">
+                  <option value="Pendiente">Pendiente</option>
+                  <option value="Programado">Programado</option>
+                  <option value="Realizado">Realizado</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="field-label">Fecha programada</span>
+                <input class="field-input" id="fechaProgramada" type="date">
+              </label>
+              <label class="field col-2">
+                <span class="field-label">Notas de seguimiento</span>
+                <input class="field-input" id="observaciones" placeholder="Opcional">
+              </label>
+            </div>
+            <p class="hint" id="hintFecha">La fecha programada es necesaria cuando el estatus es Programado.</p>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" id="btnGuardar">Guardar solicitud</button>
+              <button class="btn btn-secondary" type="button" id="btnLimpiar">Limpiar</button>
+              <button class="btn btn-secondary hidden" type="button" id="btnCancelar">Cancelar edición</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Solicitudes registradas</h2>
+            <span class="count-pill" id="total">0</span>
+          </div>
+          <div class="toolbar">
+            <input class="toolbar-input" id="buscar" type="search" placeholder="Buscar por nombre, teléfono, dirección o permiso">
+            <select class="toolbar-select" id="filtroEstatus">
+              <option value="">Todos los estatus</option>
+              <option value="Pendiente">Pendiente</option>
+              <option value="Programado">Programado</option>
+              <option value="Realizado">Realizado</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Solicitante</th>
+                  <th>Teléfono</th>
+                  <th>Dirección</th>
+                  <th>Árboles</th>
+                  <th>Permiso</th>
+                  <th>Recepción</th>
+                  <th>Programada</th>
+                  <th>Estatus</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="tabla"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="podas.js"></script>
+  </body>
+</html>
