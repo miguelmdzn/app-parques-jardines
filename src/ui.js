@@ -22,6 +22,41 @@ export function esc(value) {
   }[c]));
 }
 
+export function normalizarTexto(value, recortarFinal = false) {
+  let texto = String(value ?? '')
+    .toUpperCase()
+    .replace(/^\s+/, '')
+    .replace(/\s{2,}/g, ' ');
+  if (recortarFinal) texto = texto.replace(/\s+$/, '');
+  return texto;
+}
+
+export function escTexto(value) {
+  return esc(normalizarTexto(value, true));
+}
+
+function aplicarTexto(input, recortarFinal) {
+  const antes = input.value;
+  const inicio = input.selectionStart;
+  const fin = input.selectionEnd;
+  const siguiente = normalizarTexto(antes, recortarFinal);
+  if (siguiente === antes) return;
+  input.value = siguiente;
+  if (inicio == null || document.activeElement !== input) return;
+  const nuevoInicio = normalizarTexto(antes.slice(0, inicio)).length;
+  const nuevoFin = normalizarTexto(antes.slice(0, fin ?? inicio)).length;
+  input.setSelectionRange(
+    Math.min(nuevoInicio, siguiente.length),
+    Math.min(nuevoFin, siguiente.length),
+  );
+}
+
+export function vigilarTexto(input) {
+  if (!input) return;
+  input.addEventListener('input', () => aplicarTexto(input, false));
+  input.addEventListener('blur', () => aplicarTexto(input, true));
+}
+
 export function claseEstatus(estatus) {
   const texto = String(estatus || '').toLowerCase();
   if (texto === 'programado') return 'estatus-programado';
@@ -30,9 +65,9 @@ export function claseEstatus(estatus) {
 }
 
 export function etiquetaLocalidad(row) {
-  const lugar = String(row?.colonia_comunidad || '').trim();
-  if (row?.tipo_localidad === 'Comunidad') return lugar || 'Comunidad';
-  return lugar ? `Cabecera · ${lugar}` : 'Cabecera municipal';
+  const lugar = normalizarTexto(row?.colonia_comunidad || '', true);
+  if (row?.tipo_localidad === 'Comunidad') return lugar || 'COMUNIDAD';
+  return lugar ? `CABECERA · ${lugar}` : 'CABECERA MUNICIPAL';
 }
 
 let toastTimer = null;
@@ -41,6 +76,8 @@ export function showToast(tipo, mensaje) {
   const toast = $('toast');
   const texto = $('toastMessage');
   if (!toast || !texto) return;
+  const abierto = document.querySelector('dialog[open]');
+  if (abierto && toast.parentElement !== abierto) abierto.appendChild(toast);
   texto.textContent = mensaje;
   toast.classList.remove('hidden', 'toast-error', 'toast-ok');
   toast.classList.add(tipo === 'error' ? 'toast-error' : 'toast-ok');
@@ -50,6 +87,11 @@ export function showToast(tipo, mensaje) {
 
 export function bindToast() {
   $('toastClose')?.addEventListener('click', () => $('toast')?.classList.add('hidden'));
+}
+
+export function soltarToast() {
+  const toast = $('toast');
+  if (toast && toast.parentElement !== document.body) document.body.appendChild(toast);
 }
 
 export function leerParametros() {

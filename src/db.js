@@ -5,6 +5,7 @@
  */
 
 import { LOCALIDADES_VALLE } from './data/localidades-valle.js';
+import { normalizarTexto } from './ui.js';
 
 const DB_NAME = 'sqlite:parques_jardines.db';
 const IDB_NAME = 'parques_jardines_idb';
@@ -241,15 +242,15 @@ function podaRecord(data, id) {
   const cantidad = parseInt(data.cantidad_arboles ?? data.cantidadArboles, 10);
   return {
     id,
-    numero_permiso: String(data.numero_permiso ?? data.numeroPermiso ?? '').trim(),
+    numero_permiso: normalizarTexto(data.numero_permiso ?? data.numeroPermiso, true),
     cantidad_arboles: Number.isFinite(cantidad) && cantidad > 0 ? cantidad : 1,
-    nombre_solicitante: String(data.nombre_solicitante ?? data.nombreSolicitante ?? '').trim(),
-    telefono: String(data.telefono ?? '').trim(),
-    direccion: String(data.direccion ?? '').trim(),
+    nombre_solicitante: normalizarTexto(data.nombre_solicitante ?? data.nombreSolicitante, true),
+    telefono: normalizarTexto(data.telefono, true),
+    direccion: normalizarTexto(data.direccion, true),
     fecha_recepcion: String(data.fecha_recepcion ?? data.fechaRecepcion ?? '').trim(),
     fecha_programada: String(data.fecha_programada ?? data.fechaProgramada ?? '').trim(),
     estatus: normalizarEstatus(data.estatus),
-    observaciones: String(data.observaciones ?? '').trim(),
+    observaciones: normalizarTexto(data.observaciones, true),
     created_at: data.created_at || new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
@@ -293,15 +294,15 @@ export function deletePoda(id) {
 function pipaRecord(data, id) {
   return {
     id,
-    nombre: String(data.nombre ?? '').trim(),
-    telefono: String(data.telefono ?? '').trim(),
-    direccion: String(data.direccion ?? '').trim(),
+    nombre: normalizarTexto(data.nombre, true),
+    telefono: normalizarTexto(data.telefono, true),
+    direccion: normalizarTexto(data.direccion, true),
     tipo_localidad: normalizarTipo(data.tipo_localidad ?? data.tipoLocalidad),
-    colonia_comunidad: String(data.colonia_comunidad ?? data.colonia ?? '').trim(),
+    colonia_comunidad: normalizarTexto(data.colonia_comunidad ?? data.colonia, true),
     fecha_solicitud: String(data.fecha_solicitud ?? data.fechaSolicitud ?? '').trim(),
     fecha_programada: String(data.fecha_programada ?? data.fechaProgramada ?? '').trim(),
     estatus: normalizarEstatus(data.estatus),
-    observaciones: String(data.observaciones ?? '').trim(),
+    observaciones: normalizarTexto(data.observaciones, true),
     created_at: data.created_at || new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
@@ -364,7 +365,7 @@ export async function searchLocalidades(query, tipo = null) {
   const lista = [];
 
   for (const item of [...propias, ...LOCALIDADES_VALLE]) {
-    const nombre = String(item.nombre || '').trim();
+    const nombre = normalizarTexto(item.nombre, true);
     const tipoItem = normalizarTipo(item.tipo);
     const clave = `${fold(nombre)}|${tipoItem}`;
     if (!nombre || vistos.has(clave)) continue;
@@ -379,7 +380,7 @@ export async function searchLocalidades(query, tipo = null) {
 }
 
 export async function findOrCreateLocalidad(nombre, tipo) {
-  const limpio = String(nombre || '').trim().toUpperCase();
+  const limpio = normalizarTexto(nombre, true);
   const tipoItem = normalizarTipo(tipo);
   if (!limpio) return null;
 

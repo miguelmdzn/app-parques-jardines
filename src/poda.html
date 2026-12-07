@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Solicitud de poda · Parques y Jardines</title>
+    <script>
+      const destino = new URL('podas.html', location.href);
+      new URLSearchParams(location.search).forEach((value, key) => destino.searchParams.set(key, value));
+      location.replace(destino);
+    </script>
+  </head>
+  <body></body>
+</html>

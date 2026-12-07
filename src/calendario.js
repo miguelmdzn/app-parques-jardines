@@ -1,8 +1,8 @@
 import { initDatabase, getAllPodas, getAllPipas } from './db.js';
-import { $, bindToast, esc, fmtFecha, showToast, todayISO } from './ui.js';
+import { $, bindToast, esc, escTexto, fmtFecha, showToast, todayISO } from './ui.js';
 
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+const DIAS = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
 
 let cursor = new Date();
 let seleccion = todayISO();
@@ -70,8 +70,8 @@ function pintarDia() {
   }
   caja.innerHTML = items.map((item) => `
     <a class="mini-item" href="${item.href}">
-      <strong>${esc(item.etiqueta)} · ${esc(item.titulo)}</strong>
-      <span>${esc(item.detalle || '')}</span>
+      <strong>${esc(item.etiqueta)} · ${escTexto(item.titulo)}</strong>
+      <span>${escTexto(item.detalle || '')}</span>
       <span>${esc(item.estatus)}${item.enRecepcion ? ' · fecha de recepción' : ''}</span>
     </a>
   `).join('');
@@ -86,7 +86,7 @@ function pintarPendientes() {
   }
   caja.innerHTML = items.map((item) => `
     <a class="mini-item" href="${item.href}">
-      <strong>${esc(item.etiqueta)} · ${esc(item.titulo)}</strong>
+      <strong>${esc(item.etiqueta)} · ${escTexto(item.titulo)}</strong>
       <span>Recibida ${fmtFecha(item.fecha)}</span>
     </a>
   `).join('');
@@ -109,7 +109,7 @@ function pintarMes() {
     const items = visibles().filter((item) => item.fecha === iso);
     const chips = items.slice(0, 3).map((item) => `
       <a class="cal-chip ${claseEstatus(item.estatus)}" href="${item.href}">
-        <i class="dot-${item.tipo}"></i>${esc(item.etiqueta)} ${esc(item.titulo)}
+        <i class="dot-${item.tipo}"></i>${esc(item.etiqueta)} ${escTexto(item.titulo)}
       </a>
     `).join('');
     const extra = items.length > 3 ? `<span class="cal-more">+${items.length - 3} más</span>` : '';

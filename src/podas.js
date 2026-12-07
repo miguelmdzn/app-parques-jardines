@@ -1,8 +1,53 @@
 import { initDatabase, getAllPodas, savePoda, deletePoda } from './db.js';
-import { $, bindToast, claseEstatus, esc, fmtFecha, leerParametros, showToast, todayISO } from './ui.js';
+import { $, bindToast, claseEstatus, esc, escTexto, fmtFecha, leerParametros, normalizarTexto, showToast, soltarToast, todayISO, vigilarTexto } from './ui.js';
 
 let registros = [];
 let editando = null;
+
+function coincide(row, texto) {
+  if (!texto) return true;
+  const bolsa = [row.nombre_solicitante, row.telefono, row.direccion, row.numero_permiso, row.observaciones]
+    .join(' ')
+    .toLowerCase();
+  return bolsa.includes(texto);
+}
+
+function pintar() {
+  const texto = $('buscar').value.trim().toLowerCase();
+  const estatus = $('filtroEstatus').value;
+  const visibles = registros.filter((row) => (!estatus || row.estatus === estatus) && coincide(row, texto));
+  $('total').textContent = String(visibles.length);
+  const tabla = $('tabla');
+  if (!visibles.length) {
+    tabla.innerHTML = '<tr><td colspan="9" class="empty">No hay solicitudes con ese filtro.</td></tr>';
+    return;
+  }
+  tabla.innerHTML = visibles.map((row) => `
+    <tr>
+      <td>${escTexto(row.nombre_solicitante)}</td>
+      <td>${row.telefono ? escTexto(row.telefono) : '—'}</td>
+      <td>${escTexto(row.direccion)}</td>
+      <td>${esc(row.cantidad_arboles)}</td>
+      <td>${row.numero_permiso ? escTexto(row.numero_permiso) : 'SIN PERMISO'}</td>
+      <td>${fmtFecha(row.fecha_recepcion)}</td>
+      <td>${fmtFecha(row.fecha_programada)}</td>
+      <td>
+        <select class="estatus-select ${claseEstatus(row.estatus)}" data-estatus="${esc(row.id)}" aria-label="Estatus de ${escTexto(row.nombre_solicitante)}">
+          ${['Pendiente', 'Programado', 'Realizado'].map((op) => `<option value="${op}" ${op === row.estatus ? 'selected' : ''}>${op.toUpperCase()}</option>`).join('')}
+        </select>
+      </td>
+      <td class="acciones">
+        <button class="btn btn-ghost" type="button" data-editar="${esc(row.id)}">Editar</button>
+        <button class="btn btn-danger" type="button" data-eliminar="${esc(row.id)}">Eliminar</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function recargar() {
+  registros = await getAllPodas();
+  pintar();
+}
 
 function filaDatos() {
   return {
@@ -42,7 +87,6 @@ function exigirFecha(datos) {
 function modoEdicion(activo) {
   $('formTitle').textContent = activo ? 'Editar solicitud de poda' : 'Nueva solicitud de poda';
   $('btnGuardar').textContent = activo ? 'Guardar cambios' : 'Guardar solicitud';
-  $('btnCancelar').classList.toggle('hidden', !activo);
 }
 
 function limpiar() {
@@ -56,72 +100,50 @@ function limpiar() {
 
 function llenar(row) {
   editando = row;
-  $('nombre').value = row.nombre_solicitante || '';
-  $('telefono').value = row.telefono || '';
-  $('permiso').value = row.numero_permiso || '';
-  $('direccion').value = row.direccion || '';
+  $('nombre').value = normalizarTexto(row.nombre_solicitante, true);
+  $('telefono').value = normalizarTexto(row.telefono, true);
+  $('permiso').value = normalizarTexto(row.numero_permiso, true);
+  $('direccion').value = normalizarTexto(row.direccion, true);
   $('cantidad').value = String(row.cantidad_arboles || 1);
   $('fechaRecepcion').value = row.fecha_recepcion || todayISO();
   $('fechaProgramada').value = row.fecha_programada || '';
   $('estatus').value = row.estatus || 'Pendiente';
-  $('observaciones').value = row.observaciones || '';
+  $('observaciones').value = normalizarTexto(row.observaciones, true);
   modoEdicion(true);
-  $('formTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
-function coincide(row, texto) {
-  if (!texto) return true;
-  const bolsa = [row.nombre_solicitante, row.telefono, row.direccion, row.numero_permiso, row.observaciones]
-    .join(' ')
-    .toLowerCase();
-  return bolsa.includes(texto);
-}
-
-function pintar() {
-  const texto = $('buscar').value.trim().toLowerCase();
-  const estatus = $('filtroEstatus').value;
-  const visibles = registros.filter((row) => (!estatus || row.estatus === estatus) && coincide(row, texto));
-  $('total').textContent = String(visibles.length);
-  const tabla = $('tabla');
-  if (!visibles.length) {
-    tabla.innerHTML = '<tr><td colspan="9" class="empty">No hay solicitudes con ese filtro.</td></tr>';
+function abrir(row, pedirFecha = false) {
+  if (row) llenar(row);
+  else limpiar();
+  const modal = $('modalPoda');
+  if (!modal.open) modal.showModal();
+  if (pedirFecha) {
+    $('estatus').value = 'Programado';
+    showToast('error', 'Indica la fecha programada para marcarla como programada.');
+    $('fechaProgramada').focus();
     return;
   }
-  tabla.innerHTML = visibles.map((row) => `
-    <tr>
-      <td>${esc(row.nombre_solicitante)}</td>
-      <td>${esc(row.telefono || '—')}</td>
-      <td>${esc(row.direccion)}</td>
-      <td>${esc(row.cantidad_arboles)}</td>
-      <td>${esc(row.numero_permiso || 'Sin permiso')}</td>
-      <td>${fmtFecha(row.fecha_recepcion)}</td>
-      <td>${fmtFecha(row.fecha_programada)}</td>
-      <td>
-        <select class="estatus-select ${claseEstatus(row.estatus)}" data-estatus="${esc(row.id)}" aria-label="Estatus de ${esc(row.nombre_solicitante)}">
-          ${['Pendiente', 'Programado', 'Realizado'].map((op) => `<option value="${op}" ${op === row.estatus ? 'selected' : ''}>${op}</option>`).join('')}
-        </select>
-      </td>
-      <td class="acciones">
-        <button class="btn btn-ghost" type="button" data-editar="${esc(row.id)}">Editar</button>
-        <button class="btn btn-danger" type="button" data-eliminar="${esc(row.id)}">Eliminar</button>
-      </td>
-    </tr>
-  `).join('');
+  $('nombre').focus();
 }
 
-async function recargar() {
-  registros = await getAllPodas();
-  pintar();
+function cerrar() {
+  const modal = $('modalPoda');
+  if (modal.open) modal.close();
+}
+
+function limpiarEnlace() {
+  const url = new URL(location.href);
+  if (!url.searchParams.has('id') && !url.searchParams.has('pedirFecha')) return;
+  url.searchParams.delete('id');
+  url.searchParams.delete('pedirFecha');
+  history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
 async function cambiarEstatus(id, estatus) {
   const row = registros.find((item) => item.id === id);
   if (!row || row.estatus === estatus) return;
   if (estatus === 'Programado' && !row.fecha_programada) {
-    llenar(row);
-    $('estatus').value = 'Programado';
-    showToast('error', 'Primero indica la fecha programada.');
-    pintar();
+    abrir(row, true);
     return;
   }
   const fecha = estatus === 'Realizado' && !row.fecha_programada ? todayISO() : row.fecha_programada;
@@ -134,10 +156,23 @@ async function cambiarEstatus(id, estatus) {
 
 async function iniciar() {
   bindToast();
-  const params = leerParametros();
-  const filtro = params.get('estatus');
+  ['nombre', 'telefono', 'permiso', 'direccion', 'observaciones'].forEach((id) => vigilarTexto($(id)));
+  const filtro = leerParametros().get('estatus');
   if (['Pendiente', 'Programado', 'Realizado'].includes(filtro)) $('filtroEstatus').value = filtro;
-  $('fechaRecepcion').value = todayISO();
+
+  vigilarTexto($('buscar'));
+  $('buscar').addEventListener('input', pintar);
+  $('filtroEstatus').addEventListener('change', pintar);
+  $('btnNueva').addEventListener('click', () => abrir(null));
+  $('btnCerrar').addEventListener('click', cerrar);
+  $('btnCancelar').addEventListener('click', cerrar);
+  $('btnLimpiar').addEventListener('click', limpiar);
+  $('modalPoda').addEventListener('cancel', (event) => event.preventDefault());
+  $('modalPoda').addEventListener('close', () => {
+    soltarToast();
+    limpiarEnlace();
+    pintar();
+  });
 
   $('formPoda').addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -146,8 +181,8 @@ async function iniciar() {
     $('btnGuardar').disabled = true;
     try {
       await savePoda(datos);
-      showToast('ok', editando ? 'Solicitud de poda actualizada.' : 'Solicitud de poda guardada.');
-      limpiar();
+      cerrar();
+      showToast('ok', editando ? 'Cambios guardados.' : 'Solicitud guardada.');
       await recargar();
     } catch (err) {
       console.error(err);
@@ -157,27 +192,22 @@ async function iniciar() {
     }
   });
 
-  $('btnLimpiar').addEventListener('click', limpiar);
-  $('btnCancelar').addEventListener('click', limpiar);
-  $('buscar').addEventListener('input', pintar);
-  $('filtroEstatus').addEventListener('change', pintar);
   $('tabla').addEventListener('click', async (event) => {
     const editar = event.target.closest('[data-editar]');
-    const eliminar = event.target.closest('[data-eliminar]');
     if (editar) {
       const row = registros.find((item) => item.id === editar.dataset.editar);
-      if (row) llenar(row);
+      if (row) abrir(row);
+      return;
     }
-    if (eliminar) {
-      const row = registros.find((item) => item.id === eliminar.dataset.eliminar);
-      if (!row) return;
-      const ok = confirm(`¿Eliminar la solicitud de ${row.nombre_solicitante}? Esta acción no se puede deshacer.`);
-      if (!ok) return;
-      await deletePoda(row.id);
-      if (editando?.id === row.id) limpiar();
-      showToast('ok', 'Solicitud eliminada.');
-      await recargar();
-    }
+    const eliminar = event.target.closest('[data-eliminar]');
+    if (!eliminar) return;
+    const row = registros.find((item) => item.id === eliminar.dataset.eliminar);
+    if (!row) return;
+    const ok = confirm(`¿ELIMINAR LA SOLICITUD DE ${normalizarTexto(row.nombre_solicitante, true)}? ESTA ACCIÓN NO SE PUEDE DESHACER.`);
+    if (!ok) return;
+    await deletePoda(row.id);
+    showToast('ok', 'Solicitud eliminada.');
+    await recargar();
   });
   $('tabla').addEventListener('change', async (event) => {
     const select = event.target.closest('[data-estatus]');
@@ -194,11 +224,12 @@ async function iniciar() {
   try {
     await initDatabase();
     await recargar();
+    const params = leerParametros();
     const id = params.get('id');
-    if (id) {
-      const row = registros.find((item) => item.id === id);
-      if (row) llenar(row);
-    }
+    if (!id) return;
+    const row = registros.find((item) => item.id === id);
+    if (row) abrir(row, params.get('pedirFecha') === '1');
+    else showToast('error', 'No se encontró esa solicitud.');
   } catch (err) {
     console.error(err);
     showToast('error', 'No se pudo abrir la agenda de podas.');
