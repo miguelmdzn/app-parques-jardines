@@ -156,6 +156,7 @@ async function cambiarEstatus(id, estatus) {
 }
 
 async function iniciar() {
+  editando = null;
   bindToast();
   ['nombre', 'telefono', 'permiso', 'direccion', 'observaciones'].forEach((id) => vigilarTexto($(id)));
   const filtro = leerParametros().get('estatus');

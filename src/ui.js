@@ -86,7 +86,10 @@ export function showToast(tipo, mensaje) {
 }
 
 export function bindToast() {
-  $('toastClose')?.addEventListener('click', () => $('toast')?.classList.add('hidden'));
+  const btn = $('toastClose');
+  if (!btn || btn.dataset.bound) return;
+  btn.dataset.bound = '1';
+  btn.addEventListener('click', () => $('toast')?.classList.add('hidden'));
 }
 
 export function soltarToast() {

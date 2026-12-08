@@ -218,6 +218,8 @@ async function cambiarEstatus(id, estatus) {
 }
 
 async function iniciar() {
+  editando = null;
+  clearTimeout(busquedaTimer);
   bindToast();
   ['nombre', 'telefono', 'direccion', 'observaciones'].forEach((id) => vigilarTexto($(id)));
   prepararBusqueda();

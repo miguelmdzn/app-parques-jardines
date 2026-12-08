@@ -221,18 +221,121 @@
     });
   }
 
+  function marcarSeccion(pathname) {
+    const archivo = (pathname.split('/').pop() || 'podas.html').toLowerCase();
+    const id = {
+      'podas.html': 'navPodas',
+      'agua.html': 'navAgua',
+      'calendario.html': 'navCalendario',
+      'index.html': 'navPodas',
+    }[archivo] || 'navPodas';
+    document.querySelectorAll('.sidebar-link').forEach((link) => {
+      link.classList.remove('is-active');
+      link.removeAttribute('aria-current');
+    });
+    const actual = document.getElementById(id);
+    if (actual) {
+      actual.classList.add('is-active');
+      actual.setAttribute('aria-current', 'page');
+    }
+  }
+
+  function soltarAviso() {
+    const toast = document.getElementById('toast');
+    if (toast && toast.parentElement !== document.body) document.body.appendChild(toast);
+  }
+
+  function normalizarDestino(href) {
+    const url = new URL(href, location.href);
+    const archivo = (url.pathname.split('/').pop() || '').toLowerCase();
+    if (archivo === 'poda.html') url.pathname = url.pathname.replace(/poda\.html$/i, 'podas.html');
+    if (archivo === 'pipa.html') url.pathname = url.pathname.replace(/pipa\.html$/i, 'agua.html');
+    if (archivo === 'index.html') url.pathname = url.pathname.replace(/index\.html$/i, 'podas.html');
+    return url;
+  }
+
+  function esSeccion(url) {
+    if (url.origin !== location.origin) return false;
+    const archivo = (url.pathname.split('/').pop() || '').toLowerCase();
+    return ['podas.html', 'agua.html', 'calendario.html', 'poda.html', 'pipa.html', 'index.html', ''].includes(archivo);
+  }
+
+  let visita = 0;
+
+  async function cargarSeccion(href, { historial = true } = {}) {
+    const destino = normalizarDestino(href);
+    const actual = new URL(location.href);
+    if (historial && destino.pathname === actual.pathname && destino.search === actual.search) return;
+
+    const id = ++visita;
+    let html = '';
+    try {
+      const respuesta = await fetch(destino.href);
+      if (!respuesta.ok) throw new Error('respuesta');
+      html = await respuesta.text();
+    } catch (err) {
+      location.href = destino.href;
+      return;
+    }
+    if (id !== visita) return;
+
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const nuevoMain = doc.querySelector('main.app-main');
+    const main = document.querySelector('main.app-main');
+    const script = doc.querySelector('script[type="module"][src]');
+    if (!nuevoMain || !main || !script) {
+      location.href = destino.href;
+      return;
+    }
+
+    soltarAviso();
+    document.querySelectorAll('dialog[open]').forEach((dialogo) => dialogo.close());
+    document.querySelectorAll('dialog').forEach((dialogo) => dialogo.remove());
+    doc.querySelectorAll('dialog').forEach((dialogo) => {
+      document.body.insertBefore(document.importNode(dialogo, true), document.querySelector('script[type="module"]'));
+    });
+    main.replaceWith(document.importNode(nuevoMain, true));
+
+    const temas = ['theme-podas', 'theme-agua', 'theme-calendario'];
+    document.body.classList.remove(...temas, 'is-leaving');
+    temas.forEach((tema) => {
+      if (doc.body.classList.contains(tema)) document.body.classList.add(tema);
+    });
+    document.title = doc.title;
+    marcarSeccion(destino.pathname);
+    document.querySelector('.app-shell')?.classList.add('is-live');
+    window.scrollTo(0, 0);
+
+    if (historial) history.pushState({ spa: true }, '', `${destino.pathname}${destino.search}${destino.hash}`);
+    if (id !== visita) return;
+
+    const nombre = script.getAttribute('src').split('/').pop();
+    await import(`./${nombre}?visita=${id}`);
+  }
+
   function bindSmoothNavigation() {
+    document.querySelector('.app-shell')?.classList.add('is-live');
+    history.replaceState({ spa: true }, '', location.href);
+
     document.addEventListener('click', (event) => {
       const link = event.target.closest('a[href]');
       if (!link) return;
       const href = link.getAttribute('href');
-      if (!href || href.startsWith('#') || href.startsWith('http') || link.target === '_blank') return;
+      if (!href || href.startsWith('#') || link.target === '_blank') return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      let url;
+      try {
+        url = new URL(href, location.href);
+      } catch (err) {
+        return;
+      }
+      if (!esSeccion(url)) return;
       event.preventDefault();
-      document.body.classList.add('is-leaving');
-      setTimeout(() => {
-        window.location.href = href;
-      }, 210);
+      cargarSeccion(url.href);
+    });
+
+    window.addEventListener('popstate', () => {
+      cargarSeccion(location.href, { historial: false });
     });
   }
 

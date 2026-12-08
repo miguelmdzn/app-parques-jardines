@@ -461,6 +461,10 @@ body.is-leaving .page-veil {
   animation: pageBloom 0.55s var(--smooth) both;
 }
 
+.app-shell.is-live .app-main {
+  animation: none;
+}
+
 @keyframes pageBloom {
   from {
     opacity: 0;
