@@ -1,5 +1,5 @@
 import { initDatabase, getAllPodas, savePoda, deletePoda } from './db.js';
-import { $, bindToast, claseEstatus, esc, escTexto, fmtFecha, leerParametros, normalizarTexto, showToast, soltarToast, todayISO, vigilarTexto } from './ui.js';
+import { $, actualizarResumenEstatus, bindResumenRapido, bindToast, claseEstatus, esc, escTexto, fmtFecha, leerParametros, normalizarTexto, showToast, soltarToast, todayISO, vigilarTexto } from './ui.js';
 
 let registros = [];
 let editando = null;
@@ -15,6 +15,7 @@ function coincide(row, texto) {
 function pintar() {
   const texto = $('buscar').value.trim().toLowerCase();
   const estatus = $('filtroEstatus').value;
+  actualizarResumenEstatus(registros);
   const visibles = registros.filter((row) => (!estatus || row.estatus === estatus) && coincide(row, texto));
   $('total').textContent = String(visibles.length);
   const tabla = $('tabla');
@@ -163,6 +164,7 @@ async function iniciar() {
   vigilarTexto($('buscar'));
   $('buscar').addEventListener('input', pintar);
   $('filtroEstatus').addEventListener('change', pintar);
+  bindResumenRapido(pintar);
   $('btnNueva').addEventListener('click', () => abrir(null));
   $('btnCerrar').addEventListener('click', cerrar);
   $('btnCancelar').addEventListener('click', cerrar);

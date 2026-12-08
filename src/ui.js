@@ -97,3 +97,35 @@ export function soltarToast() {
 export function leerParametros() {
   return new URLSearchParams(location.search);
 }
+
+export function actualizarResumenEstatus(registros) {
+  const conteo = { Pendiente: 0, Programado: 0, Realizado: 0 };
+  for (const row of registros) {
+    if (row.estatus in conteo) conteo[row.estatus] += 1;
+  }
+  const map = {
+    statPendiente: conteo.Pendiente,
+    statProgramado: conteo.Programado,
+    statRealizado: conteo.Realizado,
+  };
+  for (const [id, val] of Object.entries(map)) {
+    const el = $(id);
+    if (el) el.textContent = String(val);
+  }
+  const activo = $('filtroEstatus')?.value || '';
+  document.querySelectorAll('[data-quick-status]').forEach((btn) => {
+    btn.classList.toggle('is-active-filter', btn.dataset.quickStatus === activo);
+  });
+}
+
+export function bindResumenRapido(onFilterChange) {
+  document.querySelectorAll('[data-quick-status]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const select = $('filtroEstatus');
+      if (!select) return;
+      const target = btn.dataset.quickStatus;
+      select.value = select.value === target ? '' : target;
+      onFilterChange();
+    });
+  });
+}

@@ -4,10 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AGUA EN PIPAS · PARQUES Y JARDINES</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
+    <script src="ambient.js" defer></script>
   </head>
-  <body>
+  <body class="theme-agua">
     <div id="toast" class="toast hidden" role="status">
+      <span class="toast-icon" aria-hidden="true">💧</span>
       <span id="toastMessage"></span>
       <button type="button" id="toastClose" aria-label="Cerrar">&times;</button>
     </div>
@@ -17,24 +22,70 @@
       <script src="sidebar.js"></script>
 
       <main class="app-main">
-        <header class="page-head page-head-bar">
-          <div>
-            <p class="eyebrow">Apartado independiente</p>
+        <header class="page-head page-head-bar hero-organic hero-water">
+          <div class="hero-botanical-art" aria-hidden="true">
+            <svg class="hero-svg-water" viewBox="0 0 240 130" fill="none">
+              <path d="M165 18 C165 18 140 50 140 68 a25 25 0 0 0 50 0 C190 50 165 18 165 18Z" fill="#d5ebd9" opacity="0.78"/>
+              <path d="M153 68 a12 12 0 0 0 12 12" stroke="#fffcf7" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M118 42 C118 42 104 60 104 71 a14 14 0 0 0 28 0 C132 60 118 42 118 42Z" fill="#fadbe4" opacity="0.85"/>
+              <ellipse cx="165" cy="104" rx="44" ry="8" stroke="#7eb88c" stroke-width="1.6" opacity="0.5"/>
+              <ellipse cx="165" cy="104" rx="64" ry="13" stroke="#e593ab" stroke-width="1.3" opacity="0.38"/>
+              <circle cx="88" cy="36" r="4" fill="#fffcf7" opacity="0.9"/>
+            </svg>
+          </div>
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> Riego &amp; Pipas</p>
             <h1>Solicitudes de agua en pipas</h1>
-            <p class="lede">Solicitudes registradas. El alta y la edición se hacen aquí mismo.</p>
+            <p class="lede">Solicitudes registradas. El alta y la edición se hacen aquí mismo con fluidez.</p>
           </div>
           <div class="page-actions">
-            <button class="btn btn-primary" type="button" id="btnNueva">Nueva solicitud</button>
+            <button class="btn btn-primary btn-bloom" type="button" id="btnNueva">
+              <span class="btn-ico" aria-hidden="true">💧</span>
+              <span>Nueva solicitud</span>
+            </button>
           </div>
+          <svg class="hero-wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,32 C240,5 440,56 700,26 C940,-2 1080,45 1200,24 L1200,60 L0,60 Z" fill="rgba(255,252,247,0.52)"/>
+          </svg>
         </header>
 
-        <section class="panel">
+        <section class="petal-stats" aria-label="Resumen de pipas">
+          <button type="button" class="petal-stat petal-stat-pink" data-quick-status="Pendiente">
+            <span class="petal-stat-ico" aria-hidden="true">🫧</span>
+            <span class="petal-stat-meta">
+              <strong id="statPendiente">0</strong>
+              <small>Pendientes</small>
+            </span>
+          </button>
+          <button type="button" class="petal-stat petal-stat-sage" data-quick-status="Programado">
+            <span class="petal-stat-ico" aria-hidden="true">💧</span>
+            <span class="petal-stat-meta">
+              <strong id="statProgramado">0</strong>
+              <small>Programadas</small>
+            </span>
+          </button>
+          <button type="button" class="petal-stat petal-stat-beige" data-quick-status="Realizado">
+            <span class="petal-stat-ico" aria-hidden="true">🌷</span>
+            <span class="petal-stat-meta">
+              <strong id="statRealizado">0</strong>
+              <small>Realizadas</small>
+            </span>
+          </button>
+        </section>
+
+        <section class="panel panel-organic">
           <div class="panel-head">
-            <h2>Solicitudes registradas</h2>
-            <span class="count-pill" id="total">0</span>
+            <div class="panel-title-wrap">
+              <h2>Solicitudes registradas</h2>
+              <span class="count-pill" id="total">0</span>
+            </div>
+            <span class="panel-flora-tag" aria-hidden="true">💧 Agua para comunidades</span>
           </div>
           <div class="toolbar">
-            <input class="toolbar-input" id="buscar" type="search" placeholder="Buscar por nombre, teléfono, dirección o comunidad">
+            <div class="search-pill-wrap">
+              <span class="search-ico" aria-hidden="true">🫧</span>
+              <input class="toolbar-input" id="buscar" type="search" placeholder="Buscar por nombre, teléfono, dirección o comunidad">
+            </div>
             <select class="toolbar-select" id="filtroEstatus">
               <option value="">TODOS LOS ESTATUS</option>
               <option value="Pendiente">PENDIENTE</option>
@@ -65,6 +116,18 @@
 
     <dialog class="modal" id="modalPipa" aria-labelledby="formTitle">
       <div class="modal-card">
+        <div class="modal-ribbon" aria-hidden="true">
+          <svg viewBox="0 0 600 44" preserveAspectRatio="none">
+            <path d="M0,0 L600,0 L600,22 C490,42 350,6 210,28 C110,42 40,22 0,26 Z" fill="url(#modalRibbonAgua)"/>
+            <defs>
+              <linearGradient id="modalRibbonAgua" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#fadbe4"/>
+                <stop offset="50%" stop-color="#f8f2e7"/>
+                <stop offset="100%" stop-color="#d5ebd9"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
         <div class="modal-head">
           <div>
             <h2 id="formTitle">Nueva solicitud de pipa</h2>

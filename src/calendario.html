@@ -4,10 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CALENDARIO · PARQUES Y JARDINES</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
+    <script src="ambient.js" defer></script>
   </head>
-  <body>
+  <body class="theme-calendario">
     <div id="toast" class="toast hidden" role="status">
+      <span class="toast-icon" aria-hidden="true">🌿</span>
       <span id="toastMessage"></span>
       <button type="button" id="toastClose" aria-label="Cerrar">&times;</button>
     </div>
@@ -17,55 +22,73 @@
       <script src="sidebar.js"></script>
 
       <main class="app-main">
-        <header class="page-head">
-          <p class="eyebrow">Agenda</p>
-          <h1>Calendario</h1>
-          <p class="lede">Aquí se ven las solicitudes pendientes y los días en que ya hay una poda o una pipa programada.</p>
+        <header class="page-head hero-organic">
+          <div class="hero-botanical-art" aria-hidden="true">
+            <svg class="hero-svg-branch" viewBox="0 0 240 130" fill="none">
+              <path d="M210 95 C175 72, 145 48, 110 42 C82 37, 54 22, 34 26" stroke="#7eb88c" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+              <path d="M138 50 C142 28, 162 18, 176 26 C168 42, 152 52, 138 50Z" fill="#fadbe4" opacity="0.88"/>
+              <path d="M92 38 C90 18, 108 8, 122 14 C116 30, 104 40, 92 38Z" fill="#d5ebd9" opacity="0.88"/>
+              <path d="M188 46 C188 46 174 64 174 74 a14 14 0 0 0 28 0 C202 64 188 46 188 46Z" fill="#b3dab9" opacity="0.68"/>
+              <circle cx="156" cy="24" r="4" fill="#fffcf7" opacity="0.9"/>
+            </svg>
+          </div>
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> Agenda floral &amp; riego</p>
+            <h1>Calendario</h1>
+            <p class="lede">Aquí florecen las solicitudes pendientes y los días con poda o pipa programada.</p>
+          </div>
+          <svg class="hero-wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,26 C260,58 460,2 720,32 C950,58 1090,14 1200,28 L1200,60 L0,60 Z" fill="rgba(255,252,247,0.52)"/>
+          </svg>
         </header>
 
         <section class="cal-layout">
-          <article class="panel">
+          <article class="panel panel-organic cal-panel">
             <div class="cal-nav">
-              <button class="btn btn-secondary" type="button" id="mesAnterior">Mes anterior</button>
+              <button class="btn btn-secondary" type="button" id="mesAnterior">← Anterior</button>
               <h2 id="tituloMes"></h2>
-              <div>
-                <button class="btn btn-secondary" type="button" id="mesHoy">Hoy</button>
-                <button class="btn btn-secondary" type="button" id="mesSiguiente">Mes siguiente</button>
+              <div class="cal-nav-right">
+                <button class="btn btn-secondary" type="button" id="mesHoy">✦ Hoy</button>
+                <button class="btn btn-secondary" type="button" id="mesSiguiente">Siguiente →</button>
               </div>
             </div>
-            <div class="legend">
-              <span><i class="dot-pendiente"></i> Pendiente</span>
-              <span><i class="dot-programado"></i> Programado</span>
-              <span><i class="dot-realizado"></i> Realizado</span>
-              <span><i class="dot-poda"></i> Poda</span>
-              <span><i class="dot-agua"></i> Pipa</span>
-            </div>
-            <div class="toolbar">
-              <select class="toolbar-select" id="filtroTipo">
-                <option value="todas">PODAS Y PIPAS</option>
-                <option value="poda">SOLO PODAS</option>
-                <option value="pipa">SOLO PIPAS</option>
-              </select>
+            <div class="cal-controls-row">
+              <div class="legend">
+                <span><i class="dot-pendiente"></i> Pendiente</span>
+                <span><i class="dot-programado"></i> Programado</span>
+                <span><i class="dot-realizado"></i> Realizado</span>
+                <span><i class="dot-poda"></i> Poda</span>
+                <span><i class="dot-agua"></i> Pipa</span>
+              </div>
+              <div class="toolbar">
+                <select class="toolbar-select" id="filtroTipo">
+                  <option value="todas">PODAS Y PIPAS</option>
+                  <option value="poda">SOLO PODAS</option>
+                  <option value="pipa">SOLO PIPAS</option>
+                </select>
+              </div>
             </div>
             <div class="cal-grid" id="calendario"></div>
           </article>
 
           <div class="side-stack">
-            <article class="panel">
+            <article class="panel panel-organic side-panel-pink">
               <div class="panel-head">
                 <div>
                   <h2 id="tituloDia">Día seleccionado</h2>
                   <p id="resumenDia"></p>
                 </div>
+                <span class="side-icon-badge" aria-hidden="true">🌸</span>
               </div>
               <div class="mini-list" id="listaDia"></div>
             </article>
-            <article class="panel">
+            <article class="panel panel-organic side-panel-sage">
               <div class="panel-head">
                 <div>
                   <h2>Pendientes sin fecha</h2>
                   <p>Todavía no tienen día programado.</p>
                 </div>
+                <span class="side-icon-badge" aria-hidden="true">💧</span>
               </div>
               <div class="mini-list" id="listaPendientes"></div>
             </article>
