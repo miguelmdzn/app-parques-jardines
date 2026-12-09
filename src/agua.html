@@ -36,11 +36,14 @@
           <div class="hero-copy">
             <p class="eyebrow"><span class="eyebrow-dot"></span> Riego &amp; Pipas</p>
             <h1>Solicitudes de agua en pipas</h1>
-            <p class="lede">Solicitudes registradas. El alta y la edición se hacen aquí mismo con fluidez.</p>
           </div>
           <div class="page-actions">
-            <button class="btn btn-primary btn-bloom" type="button" id="btnNueva">
+            <button class="btn btn-secondary btn-bloom btn-vista" type="button" id="btnVista" aria-pressed="false">
               <span class="btn-ico" aria-hidden="true">💧</span>
+              <span id="btnVistaTexto">Registros</span>
+            </button>
+            <button class="btn btn-primary btn-bloom" type="button" id="btnNueva">
+              <span class="btn-ico" aria-hidden="true">✦</span>
               <span>Nueva solicitud</span>
             </button>
           </div>
@@ -49,31 +52,50 @@
           </svg>
         </header>
 
-        <section class="petal-stats" aria-label="Resumen de pipas">
-          <button type="button" class="petal-stat petal-stat-pink" data-quick-status="Pendiente">
-            <span class="petal-stat-ico" aria-hidden="true">🫧</span>
-            <span class="petal-stat-meta">
-              <strong id="statPendiente">0</strong>
-              <small>Pendientes</small>
-            </span>
-          </button>
-          <button type="button" class="petal-stat petal-stat-sage" data-quick-status="Programado">
-            <span class="petal-stat-ico" aria-hidden="true">💧</span>
-            <span class="petal-stat-meta">
-              <strong id="statProgramado">0</strong>
-              <small>Programadas</small>
-            </span>
-          </button>
-          <button type="button" class="petal-stat petal-stat-beige" data-quick-status="Realizado">
-            <span class="petal-stat-ico" aria-hidden="true">🌷</span>
-            <span class="petal-stat-meta">
-              <strong id="statRealizado">0</strong>
-              <small>Realizadas</small>
-            </span>
-          </button>
+        <section class="cal-layout" id="vistaAgenda">
+          <article class="panel panel-organic cal-panel">
+            <div class="cal-nav">
+              <button class="btn btn-secondary" type="button" id="mesAnterior">← Anterior</button>
+              <h2 id="tituloMes"></h2>
+              <div class="cal-nav-right">
+                <button class="btn btn-secondary" type="button" id="mesHoy">✦ Hoy</button>
+                <button class="btn btn-secondary" type="button" id="mesSiguiente">Siguiente →</button>
+              </div>
+            </div>
+            <div class="cal-controls-row">
+              <div class="legend">
+                <span><i class="dot-pendiente"></i> Pendiente</span>
+                <span><i class="dot-programado"></i> Programado</span>
+                <span><i class="dot-realizado"></i> Realizado</span>
+              </div>
+            </div>
+            <div class="cal-grid" id="calendario"></div>
+          </article>
+          <div class="side-stack">
+            <article class="panel panel-organic side-panel-pink">
+              <div class="panel-head">
+                <div>
+                  <h2 id="tituloDia">Día seleccionado</h2>
+                  <p id="resumenDia"></p>
+                </div>
+                <span class="side-icon-badge" aria-hidden="true">💧</span>
+              </div>
+              <div class="mini-list" id="listaDia"></div>
+            </article>
+            <article class="panel panel-organic side-panel-sage">
+              <div class="panel-head">
+                <div>
+                  <h2>Pendientes sin fecha</h2>
+                  <p>Todavía no tienen día programado.</p>
+                </div>
+                <span class="side-icon-badge" aria-hidden="true">🌸</span>
+              </div>
+              <div class="mini-list" id="listaPendientes"></div>
+            </article>
+          </div>
         </section>
 
-        <section class="panel panel-organic">
+        <section class="panel panel-organic hidden" id="vistaRegistros">
           <div class="panel-head">
             <div class="panel-title-wrap">
               <h2>Solicitudes registradas</h2>

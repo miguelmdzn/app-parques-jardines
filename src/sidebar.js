@@ -5,7 +5,6 @@ const PAGINA_ACTIVA = {
   'poda.html': 'navPodas',
   'agua.html': 'navAgua',
   'pipa.html': 'navAgua',
-  'calendario.html': 'navCalendario',
 };
 
 const MENU = `
@@ -65,19 +64,6 @@ const MENU = `
       <span class="nav-label">Pipas</span>
       <span class="nav-sparkle" aria-hidden="true">💧</span>
     </a>
-
-    <a href="calendario.html" class="sidebar-link" id="navCalendario">
-      <span class="nav-orb" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-          <rect x="4" y="5.5" width="16" height="14.5" rx="5" fill="#fffcf7" fill-opacity="0.7" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M8 3.5v3M16 3.5v3M4 10h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-          <circle cx="9.5" cy="14" r="1.4" fill="#e593ab"/>
-          <circle cx="14.5" cy="14" r="1.4" fill="#7eb88c"/>
-        </svg>
-      </span>
-      <span class="nav-label">Calendario</span>
-      <span class="nav-sparkle" aria-hidden="true">🌿</span>
-    </a>
   </nav>
 
   <div class="sidebar-foot">
@@ -89,7 +75,7 @@ const MENU = `
         </svg>
       </div>
       <span class="garden-badge">Valle de Santiago</span>
-      <p>Cuidando árboles y agua con amor</p>
+      <p>Cuidando árboles y agua</p>
     </div>
   </div>
 </aside>`;

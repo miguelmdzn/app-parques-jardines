@@ -101,6 +101,11 @@ export function leerParametros() {
   return new URLSearchParams(location.search);
 }
 
+export function paginaVigente(nombre) {
+  const actual = document.body?.dataset.pagina;
+  return !actual || actual === nombre;
+}
+
 export function actualizarResumenEstatus(registros) {
   const conteo = { Pendiente: 0, Programado: 0, Realizado: 0 };
   for (const row of registros) {
@@ -128,7 +133,11 @@ export function bindResumenRapido(onFilterChange) {
       if (!select) return;
       const target = btn.dataset.quickStatus;
       select.value = select.value === target ? '' : target;
-      onFilterChange();
+      const activo = select.value;
+      document.querySelectorAll('[data-quick-status]').forEach((item) => {
+        item.classList.toggle('is-active-filter', item.dataset.quickStatus === activo);
+      });
+      requestAnimationFrame(() => requestAnimationFrame(onFilterChange));
     });
   });
 }

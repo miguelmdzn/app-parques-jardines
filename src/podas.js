@@ -1,8 +1,10 @@
+import { bindCambioVista, montarCalendario } from './agenda-calendario.js';
 import { initDatabase, getAllPodas, savePoda, deletePoda } from './db.js';
-import { $, actualizarResumenEstatus, bindResumenRapido, bindToast, claseEstatus, esc, escTexto, fmtFecha, leerParametros, normalizarTexto, showToast, soltarToast, todayISO, vigilarTexto } from './ui.js';
+import { $, actualizarResumenEstatus, bindResumenRapido, bindToast, claseEstatus, esc, escTexto, fmtFecha, leerParametros, normalizarTexto, paginaVigente, showToast, soltarToast, todayISO, vigilarTexto } from './ui.js';
 
 let registros = [];
 let editando = null;
+let calendario = { refrescar() {} };
 
 function coincide(row, texto) {
   if (!texto) return true;
@@ -48,6 +50,7 @@ function pintar() {
 async function recargar() {
   registros = await getAllPodas();
   pintar();
+  calendario.refrescar();
 }
 
 function filaDatos() {
@@ -155,7 +158,8 @@ async function cambiarEstatus(id, estatus) {
   await recargar();
 }
 
-async function iniciar() {
+export async function iniciar() {
+  if (!paginaVigente('podas')) return;
   editando = null;
   bindToast();
   ['nombre', 'telefono', 'permiso', 'direccion', 'observaciones'].forEach((id) => vigilarTexto($(id)));
@@ -166,6 +170,16 @@ async function iniciar() {
   $('buscar').addEventListener('input', pintar);
   $('filtroEstatus').addEventListener('change', pintar);
   bindResumenRapido(pintar);
+  calendario = montarCalendario({
+    tipo: 'poda',
+    leerRegistros: () => registros,
+    abrirRegistro: (id) => {
+      const row = registros.find((item) => item.id === id);
+      if (row) abrir(row);
+    },
+  });
+  const vista = bindCambioVista();
+  if (filtro) vista.mostrarRegistros();
   $('btnNueva').addEventListener('click', () => abrir(null));
   $('btnCerrar').addEventListener('click', cerrar);
   $('btnCancelar').addEventListener('click', cerrar);
@@ -226,7 +240,9 @@ async function iniciar() {
 
   try {
     await initDatabase();
+    if (!paginaVigente('podas')) return;
     await recargar();
+    if (!paginaVigente('podas')) return;
     const params = leerParametros();
     const id = params.get('id');
     if (!id) return;

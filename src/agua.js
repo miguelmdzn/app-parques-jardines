@@ -1,9 +1,11 @@
+import { bindCambioVista, montarCalendario } from './agenda-calendario.js';
 import { initDatabase, getAllPipas, savePipa, deletePipa, searchLocalidades, findOrCreateLocalidad } from './db.js';
-import { $, actualizarResumenEstatus, bindResumenRapido, bindToast, claseEstatus, esc, escTexto, etiquetaLocalidad, fmtFecha, leerParametros, normalizarTexto, showToast, soltarToast, todayISO, vigilarTexto } from './ui.js';
+import { $, actualizarResumenEstatus, bindResumenRapido, bindToast, claseEstatus, esc, escTexto, etiquetaLocalidad, fmtFecha, leerParametros, normalizarTexto, paginaVigente, showToast, soltarToast, todayISO, vigilarTexto } from './ui.js';
 
 let registros = [];
 let editando = null;
 let busquedaTimer = null;
+let calendario = { refrescar() {} };
 
 function coincide(row, texto) {
   if (!texto) return true;
@@ -48,6 +50,7 @@ function pintar() {
 async function recargar() {
   registros = await getAllPipas();
   pintar();
+  calendario.refrescar();
 }
 
 function filaDatos() {
@@ -217,7 +220,8 @@ async function cambiarEstatus(id, estatus) {
   await recargar();
 }
 
-async function iniciar() {
+export async function iniciar() {
+  if (!paginaVigente('agua')) return;
   editando = null;
   clearTimeout(busquedaTimer);
   bindToast();
@@ -230,6 +234,16 @@ async function iniciar() {
   $('buscar').addEventListener('input', pintar);
   $('filtroEstatus').addEventListener('change', pintar);
   bindResumenRapido(pintar);
+  calendario = montarCalendario({
+    tipo: 'pipa',
+    leerRegistros: () => registros,
+    abrirRegistro: (id) => {
+      const row = registros.find((item) => item.id === id);
+      if (row) abrir(row);
+    },
+  });
+  const vista = bindCambioVista();
+  if (filtro) vista.mostrarRegistros();
   $('btnNueva').addEventListener('click', () => abrir(null));
   $('btnCerrar').addEventListener('click', cerrar);
   $('btnCancelar').addEventListener('click', cerrar);
@@ -295,7 +309,9 @@ async function iniciar() {
 
   try {
     await initDatabase();
+    if (!paginaVigente('agua')) return;
     await recargar();
+    if (!paginaVigente('agua')) return;
     const params = leerParametros();
     const id = params.get('id');
     if (!id) return;

@@ -1,6 +1,12 @@
 // Hypnotic botanical & water ambient engine: floating leaves, pink petals, dew droplets & ripples
 (() => {
   const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const enEscritorio = Boolean(
+    window.__TAURI_INTERNALS__
+    || window.__TAURI__
+    || location.hostname === 'tauri.localhost'
+  );
+  if (enEscritorio) document.documentElement.classList.add('en-escritorio');
 
   function mountAmbientLayer() {
     if (document.querySelector('.ambient-sky')) return;
@@ -13,7 +19,6 @@
       <div class="ambient-blob blob-pink"></div>
       <div class="ambient-blob blob-beige"></div>
       <div class="ambient-blob blob-dew"></div>
-      <canvas id="gardenCanvas" class="ambient-canvas"></canvas>
     `;
     document.body.prepend(sky);
 
@@ -25,199 +30,99 @@
     }
   }
 
-  function startGardenCanvas() {
+  function startGardenDrift({ conRastro = true } = {}) {
     if (prefersReduced) return;
-    const canvas = document.getElementById('gardenCanvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const sky = document.querySelector('.ambient-sky');
+    if (!sky) return;
 
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
-
-    const resize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
+    const COUNT = Math.min(34, Math.max(18, Math.floor((window.innerWidth || 1280) / 48)));
+    const TINT = {
+      petal: ['#f6cbd9', '#f2b6ca', '#fce0e8'],
+      leaf: ['#a7d6b2', '#8ac49a', '#cdead3'],
     };
-    window.addEventListener('resize', resize, { passive: true });
-
-    const particles = [];
-    const ripples = [];
-    const COUNT = Math.min(34, Math.max(18, Math.floor(width / 48)));
-
-    const PALETTE = {
-      petal: ['rgba(246, 203, 217, 0.72)', 'rgba(242, 182, 202, 0.65)', 'rgba(252, 224, 232, 0.8)'],
-      leaf: ['rgba(167, 214, 178, 0.65)', 'rgba(138, 196, 154, 0.55)', 'rgba(205, 234, 211, 0.75)'],
-      drop: ['rgba(255, 252, 247, 0.75)', 'rgba(213, 235, 217, 0.65)', 'rgba(249, 218, 228, 0.6)'],
-    };
-
-    function spawnParticle(randomY = false) {
-      const roll = Math.random();
-      const kind = roll < 0.42 ? 'petal' : roll < 0.76 ? 'leaf' : 'drop';
-      const colors = PALETTE[kind];
-      return {
-        kind,
-        x: Math.random() * width,
-        y: randomY ? Math.random() * height : kind === 'drop' ? height + 20 : -24,
-        size: kind === 'drop' ? 4 + Math.random() * 6 : 6 + Math.random() * 8,
-        vx: (Math.random() - 0.5) * 0.45,
-        vy: kind === 'drop' ? -(0.35 + Math.random() * 0.55) : 0.35 + Math.random() * 0.65,
-        angle: Math.random() * Math.PI * 2,
-        spin: (Math.random() - 0.5) * 0.025,
-        swayAmp: 0.4 + Math.random() * 0.9,
-        swayFreq: 0.008 + Math.random() * 0.015,
-        phase: Math.random() * Math.PI * 2,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        alpha: 0.45 + Math.random() * 0.45,
-      };
-    }
+    const frag = document.createDocumentFragment();
 
     for (let i = 0; i < COUNT; i += 1) {
-      particles.push(spawnParticle(true));
-    }
+      const roll = Math.random();
+      const kind = roll < 0.42 ? 'petal' : roll < 0.76 ? 'leaf' : 'drop';
+      const rising = kind === 'drop';
+      const duration = (rising ? 18 : 22) + Math.random() * 16;
+      const size = rising ? 8 + Math.random() * 8 : 13 + Math.random() * 13;
 
-    function drawPetal(p) {
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.angle);
-      ctx.globalAlpha = p.alpha;
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.moveTo(0, -p.size);
-      ctx.bezierCurveTo(p.size * 0.9, -p.size * 0.4, p.size * 0.85, p.size * 0.7, 0, p.size);
-      ctx.bezierCurveTo(-p.size * 0.85, p.size * 0.7, -p.size * 0.9, -p.size * 0.4, 0, -p.size);
-      ctx.fill();
-      ctx.restore();
-    }
+      const wrap = document.createElement('span');
+      wrap.className = `ambient-mote${rising ? ' is-rise' : ''}`;
+      wrap.style.left = `${Math.random() * 100}%`;
+      wrap.style.animationDuration = `${duration}s`;
+      wrap.style.animationDelay = `${-Math.random() * duration}s`;
+      wrap.style.setProperty('--drift', `${Math.round((Math.random() - 0.5) * 90)}px`);
 
-    function drawLeaf(p) {
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.angle);
-      ctx.globalAlpha = p.alpha;
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.moveTo(0, -p.size * 1.15);
-      ctx.quadraticCurveTo(p.size * 0.85, 0, 0, p.size * 1.15);
-      ctx.quadraticCurveTo(-p.size * 0.85, 0, 0, -p.size * 1.15);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(76, 140, 100, 0.35)';
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.moveTo(0, -p.size * 0.8);
-      ctx.lineTo(0, p.size * 0.85);
-      ctx.stroke();
-      ctx.restore();
-    }
+      const shape = document.createElement('span');
+      shape.className = `mote-shape mote-${kind}`;
+      shape.style.setProperty('--size', `${size.toFixed(1)}px`);
+      shape.style.setProperty('--spin', `${Math.round((20 + Math.random() * 50) * (Math.random() < 0.5 ? -1 : 1))}deg`);
+      shape.style.animationDuration = `${3.2 + Math.random() * 3.4}s`;
+      shape.style.animationDelay = `${-Math.random() * 4}s`;
+      shape.style.opacity = (0.48 + Math.random() * 0.4).toFixed(2);
+      if (!rising) shape.style.background = TINT[kind][Math.floor(Math.random() * 3)];
 
-    function drawDrop(p) {
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.globalAlpha = p.alpha;
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(0, 0, p.size * 0.65, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-      ctx.beginPath();
-      ctx.arc(-p.size * 0.2, -p.size * 0.2, p.size * 0.16, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      wrap.appendChild(shape);
+      frag.appendChild(wrap);
     }
+    sky.appendChild(frag);
+
+    document.addEventListener('visibilitychange', () => {
+      sky.classList.toggle('is-paused', document.hidden);
+    });
+    if (!conRastro) return;
 
     let lastTrail = 0;
-    window.addEventListener('pointermove', (e) => {
+    let live = 0;
+    const spawnRipple = (x, y, big) => {
+      if (live >= 6 || document.hidden) return;
+      const ripple = document.createElement('span');
+      ripple.className = `ambient-ripple${big ? ' is-big' : ''}${!big && Math.random() > 0.45 ? ' is-sage' : ''}`;
+      ripple.style.left = `${x}px`;
+      ripple.style.top = `${y}px`;
+      live += 1;
+      ripple.addEventListener('animationend', () => {
+        ripple.remove();
+        live -= 1;
+      }, { once: true });
+      sky.appendChild(ripple);
+    };
+
+    window.addEventListener('pointermove', (event) => {
       const now = performance.now();
-      if (now - lastTrail < 85) return;
+      if (now - lastTrail < 140) return;
       lastTrail = now;
-      ripples.push({
-        x: e.clientX,
-        y: e.clientY,
-        r: 2,
-        maxR: 22 + Math.random() * 14,
-        alpha: 0.36,
-        color: Math.random() > 0.45 ? 'rgba(244, 188, 205, 0.7)' : 'rgba(154, 210, 168, 0.7)',
-      });
+      spawnRipple(event.clientX, event.clientY, false);
     }, { passive: true });
 
-    window.addEventListener('pointerdown', (e) => {
-      ripples.push({
-        x: e.clientX,
-        y: e.clientY,
-        r: 4,
-        maxR: 54,
-        alpha: 0.48,
-        color: 'rgba(244, 188, 205, 0.85)',
-      });
+    window.addEventListener('pointerdown', (event) => {
+      if (event.target.closest('button, a, input, select, textarea, label, .petal-stat, .cal-day')) return;
+      spawnRipple(event.clientX, event.clientY, true);
     }, { passive: true });
-
-    let tick = 0;
-    function frame() {
-      tick += 1;
-      ctx.clearRect(0, 0, width, height);
-
-      for (let i = 0; i < particles.length; i += 1) {
-        const p = particles[i];
-        p.x += p.vx + Math.sin(tick * p.swayFreq + p.phase) * p.swayAmp;
-        p.y += p.vy;
-        p.angle += p.spin;
-
-        if (p.kind === 'drop' && p.y < -30) {
-          particles[i] = spawnParticle(false);
-        } else if (p.kind !== 'drop' && p.y > height + 30) {
-          particles[i] = spawnParticle(false);
-        } else if (p.x < -30) {
-          p.x = width + 25;
-        } else if (p.x > width + 30) {
-          p.x = -25;
-        }
-
-        if (p.kind === 'petal') drawPetal(p);
-        else if (p.kind === 'leaf') drawLeaf(p);
-        else drawDrop(p);
-      }
-
-      for (let i = ripples.length - 1; i >= 0; i -= 1) {
-        const rp = ripples[i];
-        rp.r += 1.35;
-        rp.alpha *= 0.94;
-        if (rp.alpha < 0.02 || rp.r >= rp.maxR) {
-          ripples.splice(i, 1);
-          continue;
-        }
-        ctx.save();
-        ctx.globalAlpha = rp.alpha;
-        ctx.strokeStyle = rp.color;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      requestAnimationFrame(frame);
-    }
-
-    requestAnimationFrame(frame);
   }
 
   function bindWaterRipples() {
     document.addEventListener('click', (event) => {
       const target = event.target.closest('.btn, .sidebar-link, .cal-day');
       if (!target) return;
-      const rect = target.getBoundingClientRect();
-      const wave = document.createElement('span');
-      wave.className = 'water-ripple';
-      const size = Math.max(rect.width, rect.height) * 1.4;
-      wave.style.width = `${size}px`;
-      wave.style.height = `${size}px`;
-      wave.style.left = `${event.clientX - rect.left - size / 2}px`;
-      wave.style.top = `${event.clientY - rect.top - size / 2}px`;
-      target.appendChild(wave);
-      setTimeout(() => wave.remove(), 680);
+      const x = event.clientX;
+      const y = event.clientY;
+      requestAnimationFrame(() => {
+        if (!target.isConnected) return;
+        const rect = target.getBoundingClientRect();
+        const wave = document.createElement('span');
+        wave.className = 'water-ripple';
+        const size = Math.max(rect.width, rect.height) * 1.4;
+        wave.style.width = `${size}px`;
+        wave.style.height = `${size}px`;
+        wave.style.left = `${x - rect.left - size / 2}px`;
+        wave.style.top = `${y - rect.top - size / 2}px`;
+        target.appendChild(wave);
+        wave.addEventListener('animationend', () => wave.remove(), { once: true });
+      });
     });
   }
 
@@ -226,7 +131,6 @@
     const id = {
       'podas.html': 'navPodas',
       'agua.html': 'navAgua',
-      'calendario.html': 'navCalendario',
       'index.html': 'navPodas',
     }[archivo] || 'navPodas';
     document.querySelectorAll('.sidebar-link').forEach((link) => {
@@ -257,10 +161,58 @@
   function esSeccion(url) {
     if (url.origin !== location.origin) return false;
     const archivo = (url.pathname.split('/').pop() || '').toLowerCase();
-    return ['podas.html', 'agua.html', 'calendario.html', 'poda.html', 'pipa.html', 'index.html', ''].includes(archivo);
+    return ['podas.html', 'agua.html', 'poda.html', 'pipa.html', 'index.html', ''].includes(archivo);
   }
 
   let visita = 0;
+  const paginas = new Map();
+  const modulosListos = new Set();
+
+  function recordarModuloActual() {
+    const nombre = document.querySelector('script[type="module"][src]')?.getAttribute('src')?.split('/').pop()?.split('?')[0];
+    if (nombre) modulosListos.add(nombre);
+  }
+
+  function pintarYa() {
+    return new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setTimeout(resolve, 0);
+        });
+      });
+    });
+  }
+
+  const documentos = new Map();
+
+  function guardarDocumento(archivo, html) {
+    paginas.set(archivo, html);
+    if (!documentos.has(archivo)) {
+      documentos.set(archivo, new DOMParser().parseFromString(html, 'text/html'));
+    }
+    return documentos.get(archivo);
+  }
+
+  function precargarSecciones() {
+    const actual = (location.pathname.split('/').pop() || 'podas.html').toLowerCase();
+    ['podas.html', 'agua.html'].forEach((archivo) => {
+      if (archivo === actual || paginas.has(archivo)) return;
+      const url = new URL(archivo, location.href);
+      fetch(url.href).then((respuesta) => (respuesta.ok ? respuesta.text() : '')).then((html) => {
+        if (html) guardarDocumento(archivo, html);
+      }).catch(() => {});
+    });
+  }
+
+  async function docDe(destino) {
+    const archivo = (destino.pathname.split('/').pop() || 'podas.html').toLowerCase();
+    if (documentos.has(archivo)) return documentos.get(archivo);
+    if (paginas.has(archivo)) return guardarDocumento(archivo, paginas.get(archivo));
+    const respuesta = await fetch(destino.href);
+    if (!respuesta.ok) throw new Error('respuesta');
+    const html = await respuesta.text();
+    return guardarDocumento(archivo, html);
+  }
 
   async function cargarSeccion(href, { historial = true } = {}) {
     const destino = normalizarDestino(href);
@@ -268,18 +220,21 @@
     if (historial && destino.pathname === actual.pathname && destino.search === actual.search) return;
 
     const id = ++visita;
-    let html = '';
+    const pagina = (destino.pathname.split('/').pop() || 'podas.html').toLowerCase().replace(/\.html$/, '');
+    document.body.dataset.pagina = pagina;
+    marcarSeccion(destino.pathname);
+    if (historial) history.pushState({ spa: true }, '', `${destino.pathname}${destino.search}${destino.hash}`);
+    await pintarYa();
+    if (id !== visita) return;
+
+    let doc;
     try {
-      const respuesta = await fetch(destino.href);
-      if (!respuesta.ok) throw new Error('respuesta');
-      html = await respuesta.text();
+      doc = await docDe(destino);
     } catch (err) {
       location.href = destino.href;
       return;
     }
     if (id !== visita) return;
-
-    const doc = new DOMParser().parseFromString(html, 'text/html');
     const nuevoMain = doc.querySelector('main.app-main');
     const main = document.querySelector('main.app-main');
     const script = doc.querySelector('script[type="module"][src]');
@@ -296,26 +251,31 @@
     });
     main.replaceWith(document.importNode(nuevoMain, true));
 
-    const temas = ['theme-podas', 'theme-agua', 'theme-calendario'];
-    document.body.classList.remove(...temas, 'is-leaving');
-    temas.forEach((tema) => {
-      if (doc.body.classList.contains(tema)) document.body.classList.add(tema);
-    });
+    const temas = ['theme-podas', 'theme-agua'];
+    const siguiente = temas.find((tema) => doc.body.classList.contains(tema));
+    const puesto = temas.find((tema) => document.body.classList.contains(tema));
+    if (siguiente !== puesto) {
+      document.body.classList.remove(...temas);
+      if (siguiente) document.body.classList.add(siguiente);
+    }
     document.title = doc.title;
-    marcarSeccion(destino.pathname);
     document.querySelector('.app-shell')?.classList.add('is-live');
-    window.scrollTo(0, 0);
-
-    if (historial) history.pushState({ spa: true }, '', `${destino.pathname}${destino.search}${destino.hash}`);
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     if (id !== visita) return;
 
-    const nombre = script.getAttribute('src').split('/').pop();
-    await import(`./${nombre}?visita=${id}`);
+    const nombre = script.getAttribute('src').split('/').pop().split('?')[0];
+    const repetido = modulosListos.has(nombre);
+    modulosListos.add(nombre);
+    const modulo = await import(`./${nombre}`);
+    if (id !== visita) return;
+    if (repetido && typeof modulo.iniciar === 'function') await modulo.iniciar();
   }
 
   function bindSmoothNavigation() {
     document.querySelector('.app-shell')?.classList.add('is-live');
     history.replaceState({ spa: true }, '', location.href);
+    recordarModuloActual();
+    precargarSecciones();
 
     document.addEventListener('click', (event) => {
       const link = event.target.closest('a[href]');
@@ -342,14 +302,14 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       mountAmbientLayer();
-      startGardenCanvas();
-      bindWaterRipples();
+      startGardenDrift({ conRastro: !enEscritorio });
+      if (!enEscritorio) bindWaterRipples();
       bindSmoothNavigation();
     });
   } else {
     mountAmbientLayer();
-    startGardenCanvas();
-    bindWaterRipples();
+    startGardenDrift({ conRastro: !enEscritorio });
+    if (!enEscritorio) bindWaterRipples();
     bindSmoothNavigation();
   }
 })();
