@@ -22,7 +22,7 @@ import {
 } from './combustible/formato.js';
 import { htmlAjuste, imprimirDocumento } from './combustible/print.js';
 import { initDatabase } from './db.js';
-import { bindToast, paginaVigente, showToast as aviso, vigilarTexto } from './ui.js';
+import { bindToast, iconoTabla, paginaVigente, showToast as aviso, vigilarTexto } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 let vehiculos = [];
@@ -100,8 +100,8 @@ function render() {
         <td>${esc(formatoPesos(m.importeCentavos))}</td>
         <td>${esc(m.observaciones)}</td>
         <td class="acciones">
-          <button type="button" class="btn btn-ghost" data-accion="ver" data-mov="${esc(m.id)}">Ver</button>
-          ${viendoAbierto ? `<button type="button" class="btn btn-ghost" data-accion="editar" data-mov="${esc(m.id)}">Editar</button>` : ''}
+          <button type="button" class="btn btn-icon" data-accion="ver" data-mov="${esc(m.id)}" aria-label="Ver detalle">${iconoTabla('ver')}</button>
+          ${viendoAbierto ? `<button type="button" class="btn btn-icon" data-accion="editar" data-mov="${esc(m.id)}" aria-label="Editar">${iconoTabla('editar')}</button>` : ''}
         </td>
       </tr>`).join('') || '<tr><td colspan="6" class="empty">Este periodo todavía no tiene transferencias.</td></tr>';
     opciones($('origenTransferencia'), saldos.filter((s) => s.saldoCentavos > 0).map((s) => ({
@@ -122,7 +122,7 @@ function render() {
       <td>${esc(p.vehiculoInicialPlacas)}</td>
       <td>${esc(p.estado)}</td>
       <td>${p.sobranteCentavos == null ? '' : esc(formatoPesos(p.sobranteCentavos))}</td>
-      <td><button type="button" class="btn btn-ghost" data-periodo="${esc(p.id)}">Ver</button></td>
+      <td><button type="button" class="btn btn-icon" data-periodo="${esc(p.id)}" aria-label="Ver periodo">${iconoTabla('ver')}</button></td>
     </tr>`).join('') || '<tr><td colspan="5" class="empty">Todavía no hay periodos.</td></tr>';
 }
 

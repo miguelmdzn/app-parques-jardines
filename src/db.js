@@ -42,6 +42,17 @@ export function normalizarTipo(value) {
   return String(value || '').trim() === 'Comunidad' ? 'Comunidad' : 'Cabecera municipal';
 }
 
+function normalizarTipoPoda(value) {
+  return String(value || '').trim() === 'Localidad' ? 'Localidad' : 'Valle de Santiago';
+}
+
+function normalizarServicio(value) {
+  const texto = String(value || '').trim().toLowerCase();
+  if (texto === 'tala') return 'Tala';
+  if (texto === 'desbroce') return 'Desbroce';
+  return 'Poda';
+}
+
 function fold(value) {
   return String(value || '')
     .normalize('NFD')
@@ -125,6 +136,9 @@ async function crearTablas() {
       nombre_solicitante TEXT NOT NULL,
       telefono TEXT,
       direccion TEXT NOT NULL,
+      tipo_localidad TEXT,
+      colonia_comunidad TEXT,
+      tipo_servicio TEXT,
       fecha_recepcion TEXT NOT NULL,
       fecha_programada TEXT,
       estatus TEXT NOT NULL,
@@ -248,6 +262,20 @@ async function crearTablas() {
   for (const query of sentencias) {
     await sqlite.execute(query);
   }
+  const columnas = [
+    'ALTER TABLE podas ADD COLUMN tipo_localidad TEXT',
+    'ALTER TABLE podas ADD COLUMN colonia_comunidad TEXT',
+    'ALTER TABLE podas ADD COLUMN tipo_servicio TEXT',
+    'ALTER TABLE pipas ADD COLUMN pipa_utilizada TEXT',
+    'ALTER TABLE pipas ADD COLUMN cantidad_viajes INTEGER',
+  ];
+  for (const query of columnas) {
+    try {
+      await sqlite.execute(query);
+    } catch {
+      /* La columna ya existe en bases creadas antes. */
+    }
+  }
 }
 
 async function boot() {
@@ -333,14 +361,19 @@ async function borrar(tabla, id) {
 }
 
 function podaRecord(data, id) {
+  const servicio = normalizarServicio(data.tipo_servicio ?? data.tipoServicio);
   const cantidad = parseInt(data.cantidad_arboles ?? data.cantidadArboles, 10);
+  const cantidadValida = Number.isFinite(cantidad) && cantidad > 0;
   return {
     id,
     numero_permiso: normalizarTexto(data.numero_permiso ?? data.numeroPermiso, true),
-    cantidad_arboles: Number.isFinite(cantidad) && cantidad > 0 ? cantidad : 1,
+    cantidad_arboles: cantidadValida ? cantidad : (servicio === 'Desbroce' ? 0 : 1),
     nombre_solicitante: normalizarTexto(data.nombre_solicitante ?? data.nombreSolicitante, true),
     telefono: normalizarTexto(data.telefono, true),
     direccion: normalizarTexto(data.direccion, true),
+    tipo_localidad: normalizarTipoPoda(data.tipo_localidad ?? data.tipoLocalidad),
+    colonia_comunidad: normalizarTexto(data.colonia_comunidad ?? data.colonia, true),
+    tipo_servicio: servicio,
     fecha_recepcion: String(data.fecha_recepcion ?? data.fechaRecepcion ?? '').trim(),
     fecha_programada: String(data.fecha_programada ?? data.fechaProgramada ?? '').trim(),
     estatus: normalizarEstatus(data.estatus),
@@ -358,8 +391,9 @@ export async function savePoda(data) {
     record,
     `INSERT OR REPLACE INTO podas (
       id, numero_permiso, cantidad_arboles, nombre_solicitante, telefono, direccion,
+      tipo_localidad, colonia_comunidad, tipo_servicio,
       fecha_recepcion, fecha_programada, estatus, observaciones, created_at, updated_at
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12);`,
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15);`,
     [
       record.id,
       record.numero_permiso,
@@ -367,6 +401,9 @@ export async function savePoda(data) {
       record.nombre_solicitante,
       record.telefono,
       record.direccion,
+      record.tipo_localidad,
+      record.colonia_comunidad,
+      record.tipo_servicio,
       record.fecha_recepcion,
       record.fecha_programada,
       record.estatus,
@@ -386,17 +423,24 @@ export function deletePoda(id) {
 }
 
 function pipaRecord(data, id) {
+  const pipa = normalizarTexto(data.pipa_utilizada ?? data.pipaUtilizada, true);
+  const viajes = parseInt(data.cantidad_viajes ?? data.cantidadViajes, 10);
+  const fecha = String(data.fecha_solicitud ?? data.fecha ?? data.fechaSolicitud ?? '').trim();
   return {
     id,
-    nombre: normalizarTexto(data.nombre, true),
+    nombre: normalizarTexto(data.nombre, true) || pipa || 'SERVICIO DE PIPA',
     telefono: normalizarTexto(data.telefono, true),
     direccion: normalizarTexto(data.direccion, true),
-    tipo_localidad: normalizarTipo(data.tipo_localidad ?? data.tipoLocalidad),
+    tipo_localidad: data.tipo_localidad || data.tipoLocalidad
+      ? normalizarTipo(data.tipo_localidad ?? data.tipoLocalidad)
+      : '',
     colonia_comunidad: normalizarTexto(data.colonia_comunidad ?? data.colonia, true),
-    fecha_solicitud: String(data.fecha_solicitud ?? data.fechaSolicitud ?? '').trim(),
-    fecha_programada: String(data.fecha_programada ?? data.fechaProgramada ?? '').trim(),
-    estatus: normalizarEstatus(data.estatus),
+    fecha_solicitud: fecha,
+    fecha_programada: '',
+    estatus: 'Realizado',
     observaciones: normalizarTexto(data.observaciones, true),
+    pipa_utilizada: pipa,
+    cantidad_viajes: Number.isFinite(viajes) && viajes > 0 ? viajes : 0,
     created_at: data.created_at || new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
@@ -410,8 +454,8 @@ export async function savePipa(data) {
     record,
     `INSERT OR REPLACE INTO pipas (
       id, nombre, telefono, direccion, tipo_localidad, colonia_comunidad,
-      fecha_solicitud, fecha_programada, estatus, observaciones, created_at, updated_at
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12);`,
+      fecha_solicitud, fecha_programada, estatus, observaciones, pipa_utilizada, cantidad_viajes, created_at, updated_at
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14);`,
     [
       record.id,
       record.nombre,
@@ -423,6 +467,8 @@ export async function savePipa(data) {
       record.fecha_programada,
       record.estatus,
       record.observaciones,
+      record.pipa_utilizada,
+      record.cantidad_viajes,
       record.created_at,
       record.updated_at,
     ]

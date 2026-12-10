@@ -81,8 +81,8 @@ function render() {
       <td>${esc(v.responsable_bien)}</td>
       <td>${esc(v.estado || 'Activo')}</td>
       <td class="acciones">
-        <button type="button" class="btn btn-ghost" data-accion="ver" data-id="${esc(v.id)}" aria-label="Ver detalle">${EYE}</button>
-        <button type="button" class="btn btn-ghost" data-accion="editar" data-id="${esc(v.id)}" aria-label="Editar vehículo">${PENCIL}</button>
+        <button type="button" class="btn btn-icon" data-accion="ver" data-id="${esc(v.id)}" aria-label="Ver detalle">${EYE}</button>
+        <button type="button" class="btn btn-icon" data-accion="editar" data-id="${esc(v.id)}" aria-label="Editar vehículo">${PENCIL}</button>
       </td>
     </tr>`).join('');
   paginator.update(totalVehiculos);

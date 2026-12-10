@@ -1,8 +1,11 @@
 import { deletePersonal, getAllPersonal, initDatabase, nombrePersonal, savePersonal } from './db.js';
-import { $, bindToast, esc, escTexto, paginaVigente, showToast, soltarToast, vigilarTexto } from './ui.js';
+import { $, bindToast, botonesFila, esc, escTexto, paginaVigente, showToast, soltarToast, vigilarTexto } from './ui.js';
 
 let registros = [];
 let editando = null;
+let soloLectura = false;
+
+const CAMPOS = ['nombres', 'apellido1', 'apellido2', 'cargo', 'numeroTrabajador', 'numeroChecador', 'estatus'];
 
 function clase(estatus) {
   return estatus === 'Inactivo' ? 'estatus-pendiente' : 'estatus-programado';
@@ -35,10 +38,7 @@ function pintar() {
           ${['Activo', 'Inactivo'].map((op) => `<option value="${op}" ${op === row.estatus ? 'selected' : ''}>${op.toUpperCase()}</option>`).join('')}
         </select>
       </td>
-      <td class="acciones">
-        <button class="btn btn-ghost" type="button" data-editar="${esc(row.id)}">Editar</button>
-        <button class="btn btn-danger" type="button" data-eliminar="${esc(row.id)}">Eliminar</button>
-      </td>
+      <td class="acciones">${botonesFila(row.id)}</td>
     </tr>
   `).join('');
 }
@@ -57,8 +57,19 @@ function datos() {
   };
 }
 
+function aplicarLectura(activo) {
+  soloLectura = activo;
+  $('modalFicha').classList.toggle('is-detalle', activo);
+  CAMPOS.forEach((id) => {
+    $(id).disabled = activo;
+  });
+  $('btnEditarDetalle').classList.toggle('hidden', !activo);
+  if (activo) $('formTitle').textContent = 'Detalle del trabajador';
+}
+
 function limpiar() {
   editando = null;
+  aplicarLectura(false);
   $('formFicha').reset();
   $('estatus').value = 'Activo';
   $('formTitle').textContent = 'Nuevo trabajador';
@@ -78,9 +89,10 @@ function llenar(row) {
   $('btnGuardar').textContent = 'Guardar cambios';
 }
 
-function abrir(row) {
+function abrir(row, detalle = false) {
   if (row) llenar(row);
   else limpiar();
+  aplicarLectura(Boolean(row) && detalle);
   const modal = $('modalFicha');
   if (!modal.open) modal.showModal();
 }
@@ -103,6 +115,12 @@ export async function iniciar() {
   $('buscar').addEventListener('input', pintar);
   $('filtroEstatus').addEventListener('change', pintar);
   $('btnNueva').addEventListener('click', () => abrir(null));
+  $('btnEditarDetalle').addEventListener('click', () => {
+    aplicarLectura(false);
+    $('formTitle').textContent = 'Editar trabajador';
+    $('btnGuardar').textContent = 'Guardar cambios';
+    $('nombres').focus();
+  });
   $('btnCerrar').addEventListener('click', cerrar);
   $('btnCancelar').addEventListener('click', cerrar);
   $('btnLimpiar').addEventListener('click', limpiar);
@@ -113,6 +131,7 @@ export async function iniciar() {
   });
   $('formFicha').addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (soloLectura) return;
     if (!$('nombres').value.trim()) {
       showToast('error', 'Escribe al menos el nombre.');
       return;
@@ -132,6 +151,12 @@ export async function iniciar() {
     }
   });
   $('tabla').addEventListener('click', async (event) => {
+    const ver = event.target.closest('[data-ver]');
+    if (ver) {
+      const row = registros.find((item) => item.id === ver.dataset.ver);
+      if (row) abrir(row, true);
+      return;
+    }
     const editar = event.target.closest('[data-editar]');
     if (editar) {
       const row = registros.find((item) => item.id === editar.dataset.editar);

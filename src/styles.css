@@ -1049,6 +1049,29 @@ h2 {
   background: var(--pink-200);
 }
 
+.btn-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 12px;
+  color: var(--sage-deep);
+  background: var(--sage-100);
+  border-color: transparent;
+}
+
+.btn-icon:hover {
+  background: var(--sage-200);
+}
+
+.btn-icon-danger {
+  color: var(--pink-ink);
+  background: var(--pink-100);
+}
+
+.btn-icon-danger:hover {
+  background: var(--pink-200);
+}
+
 .btn:disabled {
   opacity: 0.6;
   cursor: wait;
@@ -1169,27 +1192,27 @@ td:last-child {
 
 /* ===== Pills de Estatus ===== */
 .badge.estatus-pendiente,
-.cal-chip.pendiente,
-.estatus-select.estatus-pendiente {
-  background: linear-gradient(135deg, var(--pink-200), var(--pink-100));
-  color: var(--pink-ink);
-  border: 1px solid var(--pink-300);
+.estatus-select.estatus-pendiente,
+.cal-chip.pendiente {
+  background: linear-gradient(135deg, #ffe9a0, #fff6d4);
+  color: #7a5a10;
+  border: 1px solid #e7cf86;
 }
 
 .badge.estatus-programado,
-.cal-chip.programado,
-.estatus-select.estatus-programado {
-  background: linear-gradient(135deg, var(--sage-200), var(--sage-100));
-  color: var(--sage-deep);
-  border: 1px solid var(--sage-300);
+.estatus-select.estatus-programado,
+.cal-chip.programado {
+  background: linear-gradient(135deg, #e4d4f7, #f6effc);
+  color: #5b3d86;
+  border: 1px solid #cbb4ea;
 }
 
 .badge.estatus-realizado,
-.cal-chip.realizado,
-.estatus-select.estatus-realizado {
-  background: linear-gradient(135deg, var(--beige-200), var(--beige-100));
-  color: #5b6a4e;
-  border: 1px solid var(--beige-300);
+.estatus-select.estatus-realizado,
+.cal-chip.realizado {
+  background: linear-gradient(135deg, #c9efd4, #eefaf2);
+  color: #1f6b3a;
+  border: 1px solid #9ed6b0;
 }
 
 .estatus-select {
@@ -1313,15 +1336,15 @@ td:last-child {
 }
 
 .dot-pendiente {
-  background: var(--pink-400);
+  background: #f0d56a;
 }
 
 .dot-programado {
-  background: var(--sage-400);
+  background: #c9b0ea;
 }
 
 .dot-realizado {
-  background: #c5b496;
+  background: #8ed4a6;
 }
 
 .dot-poda,
@@ -1399,8 +1422,8 @@ td:last-child {
   align-self: flex-start;
 }
 
-.cal-day.is-out {
-  opacity: 0.45;
+.cal-blank {
+  min-height: 0;
 }
 
 .cal-num {
@@ -1583,6 +1606,14 @@ body:has(.modal[open]) .app-shell {
   padding: 0 26px;
 }
 
+.modal-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.modal-edit,
 .modal-close {
   width: 38px;
   height: 38px;
@@ -1596,6 +1627,36 @@ body:has(.modal[open]) .app-shell {
   display: grid;
   place-items: center;
   transition: transform 0.3s var(--spring), background 0.25s;
+}
+
+.modal-edit {
+  color: var(--sage-deep);
+  border-color: var(--sage-300);
+  background: var(--sage-100);
+}
+
+.modal-edit svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.modal.is-detalle .form-actions,
+.modal.is-detalle .hint {
+  display: none;
+}
+
+.modal.is-detalle .field-input:disabled,
+.modal.is-detalle .field-select:disabled {
+  opacity: 1;
+  color: var(--sage-deep);
+  background: rgba(255, 252, 247, 0.9);
+  cursor: default;
+}
+
+.modal-edit:hover {
+  background: var(--sage-200);
+  transform: scale(1.06);
 }
 
 .modal-close:hover {

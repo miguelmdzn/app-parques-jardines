@@ -35,7 +35,7 @@
           </div>
           <div class="hero-copy">
             <p class="eyebrow"><span class="eyebrow-dot"></span> Riego &amp; Pipas</p>
-            <h1>Solicitudes de agua en pipas</h1>
+            <h1>Agua en pipas</h1>
           </div>
           <div class="page-actions">
             <button class="btn btn-secondary btn-bloom btn-vista" type="button" id="btnVista" aria-pressed="false">
@@ -44,7 +44,7 @@
             </button>
             <button class="btn btn-primary btn-bloom" type="button" id="btnNueva">
               <span class="btn-ico" aria-hidden="true">✦</span>
-              <span>Nueva solicitud</span>
+              <span>Nuevo servicio</span>
             </button>
           </div>
           <svg class="hero-wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
@@ -64,9 +64,7 @@
             </div>
             <div class="cal-controls-row">
               <div class="legend">
-                <span><i class="dot-pendiente"></i> Pendiente</span>
-                <span><i class="dot-programado"></i> Programado</span>
-                <span><i class="dot-realizado"></i> Realizado</span>
+                <span><i class="dot-realizado"></i> Servicio realizado</span>
               </div>
             </div>
             <div class="cal-grid" id="calendario"></div>
@@ -82,7 +80,7 @@
               </div>
               <div class="mini-list" id="listaDia"></div>
             </article>
-            <article class="panel panel-organic side-panel-sage">
+            <article class="panel panel-organic side-panel-sage hidden" id="panelPendientes">
               <div class="panel-head">
                 <div>
                   <h2>Pendientes sin fecha</h2>
@@ -98,34 +96,25 @@
         <section class="panel panel-organic hidden" id="vistaRegistros">
           <div class="panel-head">
             <div class="panel-title-wrap">
-              <h2>Solicitudes registradas</h2>
+              <h2>Servicios registrados</h2>
               <span class="count-pill" id="total">0</span>
             </div>
-            <span class="panel-flora-tag" aria-hidden="true">💧 Agua para comunidades</span>
+            <span class="panel-flora-tag" aria-hidden="true">💧 Servicio ya realizado</span>
           </div>
           <div class="toolbar">
             <div class="search-pill-wrap">
               <span class="search-ico" aria-hidden="true">🫧</span>
-              <input class="toolbar-input" id="buscar" type="search" placeholder="Buscar por nombre, teléfono, dirección o comunidad">
+              <input class="toolbar-input" id="buscar" type="search" placeholder="Buscar por pipa o dirección">
             </div>
-            <select class="toolbar-select" id="filtroEstatus">
-              <option value="">TODOS LOS ESTATUS</option>
-              <option value="Pendiente">PENDIENTE</option>
-              <option value="Programado">PROGRAMADO</option>
-              <option value="Realizado">REALIZADO</option>
-            </select>
           </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Nombre</th>
-                  <th>Teléfono</th>
+                  <th>Fecha</th>
+                  <th>Pipa utilizada</th>
+                  <th>Viajes</th>
                   <th>Dirección</th>
-                  <th>Comunidad o localidad</th>
-                  <th>Solicitud</th>
-                  <th>Programada</th>
-                  <th>Estatus</th>
                   <th></th>
                 </tr>
               </thead>
@@ -152,63 +141,40 @@
         </div>
         <div class="modal-head">
           <div>
-            <h2 id="formTitle">Nueva solicitud de pipa</h2>
-            <p>A quién se le lleva el agua, en qué comunidad o localidad, y la fecha programada.</p>
+            <h2 id="formTitle">Nuevo servicio de pipa</h2>
+            <p>Anota el servicio cuando la pipa ya llevó el agua.</p>
           </div>
-          <button class="modal-close" type="button" id="btnCerrar" aria-label="Cerrar">&times;</button>
+          <div class="modal-tools">
+            <button class="modal-edit hidden" type="button" id="btnEditarDetalle" aria-label="Editar">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+              </svg>
+            </button>
+            <button class="modal-close" type="button" id="btnCerrar" aria-label="Cerrar">&times;</button>
+          </div>
         </div>
         <form id="formPipa" autocomplete="off">
           <div class="form-grid">
-            <label class="field col-2">
-              <span class="field-label">Nombre <span class="req">*</span></span>
-              <input class="field-input" id="nombre" required placeholder="Ej. José Ramírez">
+            <label class="field">
+              <span class="field-label">Fecha <span class="req">*</span></span>
+              <input class="field-input" id="fecha" type="date" required>
             </label>
             <label class="field">
-              <span class="field-label">Teléfono</span>
-              <input class="field-input" id="telefono" type="tel" maxlength="20" placeholder="Ej. 456-123-4567">
+              <span class="field-label">Pipa utilizada <span class="req">*</span></span>
+              <input class="field-input" id="pipaUtilizada" required placeholder="Ej. Pipa 1">
             </label>
             <label class="field">
-              <span class="field-label">Fecha de solicitud <span class="req">*</span></span>
-              <input class="field-input" id="fechaSolicitud" type="date" required>
-            </label>
-            <label class="field">
-              <span class="field-label">Tipo de localidad</span>
-              <select class="field-select" id="tipoLocalidad">
-                <option value="Cabecera municipal">CABECERA MUNICIPAL (VALLE DE SANTIAGO)</option>
-                <option value="Comunidad">COMUNIDAD</option>
-              </select>
-            </label>
-            <label class="field col-2">
-              <span class="field-label">Comunidad o localidad</span>
-              <div class="autocomplete">
-                <input class="field-input" id="colonia" placeholder="Escribe para buscar" autocomplete="off" aria-autocomplete="list" aria-controls="listaColonias">
-                <ul class="autocomplete-list hidden" id="listaColonias" role="listbox"></ul>
-              </div>
+              <span class="field-label">Cantidad de viajes <span class="req">*</span></span>
+              <input class="field-input" id="cantidadViajes" type="number" min="1" value="1" required>
             </label>
             <label class="field col-2">
               <span class="field-label">Dirección <span class="req">*</span></span>
               <input class="field-input" id="direccion" required placeholder="Calle, número y referencia">
             </label>
-            <label class="field">
-              <span class="field-label">Estatus</span>
-              <select class="field-select" id="estatus">
-                <option value="Pendiente">PENDIENTE</option>
-                <option value="Programado">PROGRAMADO</option>
-                <option value="Realizado">REALIZADO</option>
-              </select>
-            </label>
-            <label class="field">
-              <span class="field-label">Fecha programada</span>
-              <input class="field-input" id="fechaProgramada" type="date">
-            </label>
-            <label class="field col-2">
-              <span class="field-label">Notas de seguimiento</span>
-              <input class="field-input" id="observaciones" placeholder="Opcional">
-            </label>
           </div>
-          <p class="hint">La comunidad se busca en el catálogo de Valle de Santiago. Si no aparece, puedes agregarla. La fecha programada es necesaria cuando el estatus es Programado.</p>
+          <p class="hint">Este registro es del servicio ya realizado, no de una solicitud.</p>
           <div class="form-actions">
-            <button class="btn btn-primary" type="submit" id="btnGuardar">Guardar solicitud</button>
+            <button class="btn btn-primary" type="submit" id="btnGuardar">Guardar servicio</button>
             <button class="btn btn-secondary" type="button" id="btnLimpiar">Limpiar</button>
             <button class="btn btn-secondary" type="button" id="btnCancelar">Cancelar</button>
           </div>

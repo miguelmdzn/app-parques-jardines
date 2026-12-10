@@ -1,5 +1,24 @@
 export const $ = (id) => document.getElementById(id);
 
+const ICONO_OJO = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+const ICONO_LAPIZ = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path></svg>';
+const ICONO_BASURA = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>';
+
+export function botonesFila(id) {
+  const valor = esc(id);
+  return `
+    <button class="btn btn-icon" type="button" data-ver="${valor}" aria-label="Ver detalle">${ICONO_OJO}</button>
+    <button class="btn btn-icon" type="button" data-editar="${valor}" aria-label="Editar">${ICONO_LAPIZ}</button>
+    <button class="btn btn-icon btn-icon-danger" type="button" data-eliminar="${valor}" aria-label="Eliminar">${ICONO_BASURA}</button>
+  `;
+}
+
+export function iconoTabla(tipo) {
+  if (tipo === 'eliminar') return ICONO_BASURA;
+  if (tipo === 'editar') return ICONO_LAPIZ;
+  return ICONO_OJO;
+}
+
 export function todayISO() {
   const fecha = new Date();
   const dos = (n) => String(n).padStart(2, '0');

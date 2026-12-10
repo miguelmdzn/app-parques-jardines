@@ -1,14 +1,17 @@
 import { bindCambioVista, montarCalendario } from './agenda-calendario.js';
 import { initDatabase, getAllPodas, savePoda, deletePoda } from './db.js';
-import { $, actualizarResumenEstatus, bindResumenRapido, bindToast, claseEstatus, esc, escTexto, fmtFecha, leerParametros, normalizarTexto, paginaVigente, showToast, soltarToast, todayISO, vigilarTexto } from './ui.js';
+import { $, actualizarResumenEstatus, bindResumenRapido, bindToast, botonesFila, claseEstatus, esc, escTexto, fmtFecha, leerParametros, normalizarTexto, paginaVigente, showToast, soltarToast, todayISO, vigilarTexto } from './ui.js';
 
 let registros = [];
 let editando = null;
+let soloLectura = false;
 let calendario = { refrescar() {} };
+
+const CAMPOS_PODA = ['nombre', 'telefono', 'permiso', 'direccion', 'tipoLocalidad', 'colonia', 'tipoServicio', 'cantidad', 'fechaRecepcion', 'estatus', 'fechaProgramada', 'observaciones'];
 
 function coincide(row, texto) {
   if (!texto) return true;
-  const bolsa = [row.nombre_solicitante, row.telefono, row.direccion, row.numero_permiso, row.observaciones]
+  const bolsa = [row.nombre_solicitante, row.telefono, row.direccion, row.tipo_localidad, row.colonia_comunidad, row.tipo_servicio, row.numero_permiso, row.observaciones]
     .join(' ')
     .toLowerCase();
   return bolsa.includes(texto);
@@ -22,7 +25,7 @@ function pintar() {
   $('total').textContent = String(visibles.length);
   const tabla = $('tabla');
   if (!visibles.length) {
-    tabla.innerHTML = '<tr><td colspan="9" class="empty">No hay solicitudes con ese filtro.</td></tr>';
+    tabla.innerHTML = '<tr><td colspan="11" class="empty">No hay solicitudes con ese filtro.</td></tr>';
     return;
   }
   tabla.innerHTML = visibles.map((row) => `
@@ -30,7 +33,9 @@ function pintar() {
       <td>${escTexto(row.nombre_solicitante)}</td>
       <td>${row.telefono ? escTexto(row.telefono) : '—'}</td>
       <td>${escTexto(row.direccion)}</td>
-      <td>${esc(row.cantidad_arboles)}</td>
+      <td>${row.colonia_comunidad ? escTexto(row.colonia_comunidad) : '—'}</td>
+      <td>${escTexto(row.tipo_servicio || 'Poda')}</td>
+      <td>${cantidadVisible(row)}</td>
       <td>${row.numero_permiso ? escTexto(row.numero_permiso) : 'SIN PERMISO'}</td>
       <td>${fmtFecha(row.fecha_recepcion)}</td>
       <td>${fmtFecha(row.fecha_programada)}</td>
@@ -39,10 +44,7 @@ function pintar() {
           ${['Pendiente', 'Programado', 'Realizado'].map((op) => `<option value="${op}" ${op === row.estatus ? 'selected' : ''}>${op.toUpperCase()}</option>`).join('')}
         </select>
       </td>
-      <td class="acciones">
-        <button class="btn btn-ghost" type="button" data-editar="${esc(row.id)}">Editar</button>
-        <button class="btn btn-danger" type="button" data-eliminar="${esc(row.id)}">Eliminar</button>
-      </td>
+      <td class="acciones">${botonesFila(row.id)}</td>
     </tr>
   `).join('');
 }
@@ -61,6 +63,9 @@ function filaDatos() {
     telefono: $('telefono').value,
     numero_permiso: $('permiso').value,
     direccion: $('direccion').value,
+    tipo_localidad: $('tipoLocalidad').value,
+    colonia_comunidad: $('colonia').value,
+    tipo_servicio: $('tipoServicio').value,
     cantidad_arboles: $('cantidad').value,
     fecha_recepcion: $('fechaRecepcion').value,
     fecha_programada: $('fechaProgramada').value,
@@ -79,9 +84,23 @@ function exigirFecha(datos) {
     showToast('error', 'Faltan el nombre, la dirección o la fecha de recepción.');
     return false;
   }
+  if (!datos.colonia_comunidad.trim()) {
+    showToast('error', datos.tipo_localidad === 'Localidad'
+      ? 'Indica la localidad.'
+      : 'Indica la colonia.');
+    $('colonia').focus();
+    return false;
+  }
   const cantidad = parseInt(datos.cantidad_arboles, 10);
-  if (!Number.isFinite(cantidad) || cantidad < 1) {
+  const pideArboles = datos.tipo_servicio !== 'Desbroce';
+  const cantidadVacia = String(datos.cantidad_arboles ?? '').trim() === '';
+  if (pideArboles && (!Number.isFinite(cantidad) || cantidad < 1)) {
     showToast('error', 'La cantidad de árboles debe ser al menos 1.');
+    $('cantidad').focus();
+    return false;
+  }
+  if (!pideArboles && !cantidadVacia && (!Number.isFinite(cantidad) || cantidad < 1)) {
+    showToast('error', 'Si indicas árboles en un desbroce, la cantidad debe ser al menos 1.');
     $('cantidad').focus();
     return false;
   }
@@ -93,12 +112,57 @@ function modoEdicion(activo) {
   $('btnGuardar').textContent = activo ? 'Guardar cambios' : 'Guardar solicitud';
 }
 
+function aplicarLectura(activo) {
+  soloLectura = activo;
+  $('modalPoda').classList.toggle('is-detalle', activo);
+  CAMPOS_PODA.forEach((id) => {
+    $(id).disabled = activo;
+  });
+  $('btnEditarDetalle').classList.toggle('hidden', !activo);
+  if (activo) $('formTitle').textContent = 'Detalle de la solicitud';
+}
+
+function actualizarLugar() {
+  const esLocalidad = $('tipoLocalidad').value === 'Localidad';
+  $('lugarLabel').textContent = esLocalidad ? 'Localidad' : 'Colonia';
+  $('colonia').placeholder = esLocalidad ? 'Nombre de la localidad' : 'Nombre de la colonia';
+}
+
+function pideCantidadArboles() {
+  return $('tipoServicio').value !== 'Desbroce';
+}
+
+function actualizarCantidad() {
+  const obligatorio = pideCantidadArboles();
+  $('cantidad').required = obligatorio;
+  $('cantidadReq').classList.toggle('hidden', !obligatorio);
+}
+
+function sincronizarEstatusConFecha() {
+  if ($('fechaProgramada').value) {
+    $('estatus').value = 'Programado';
+    return;
+  }
+  if ($('estatus').value === 'Programado') $('estatus').value = 'Pendiente';
+}
+
+function cantidadVisible(row) {
+  const cantidad = parseInt(row.cantidad_arboles, 10);
+  if (row.tipo_servicio === 'Desbroce' && (!Number.isFinite(cantidad) || cantidad < 1)) return '—';
+  return esc(row.cantidad_arboles);
+}
+
 function limpiar() {
   editando = null;
+  aplicarLectura(false);
   $('formPoda').reset();
   $('cantidad').value = '1';
   $('fechaRecepcion').value = todayISO();
   $('estatus').value = 'Pendiente';
+  $('tipoLocalidad').value = 'Valle de Santiago';
+  $('tipoServicio').value = 'Poda';
+  actualizarLugar();
+  actualizarCantidad();
   modoEdicion(false);
 }
 
@@ -108,7 +172,15 @@ function llenar(row) {
   $('telefono').value = normalizarTexto(row.telefono, true);
   $('permiso').value = normalizarTexto(row.numero_permiso, true);
   $('direccion').value = normalizarTexto(row.direccion, true);
-  $('cantidad').value = String(row.cantidad_arboles || 1);
+  $('tipoLocalidad').value = row.tipo_localidad === 'Localidad' ? 'Localidad' : 'Valle de Santiago';
+  $('colonia').value = normalizarTexto(row.colonia_comunidad, true);
+  actualizarLugar();
+  $('tipoServicio').value = ['Tala', 'Desbroce'].includes(row.tipo_servicio) ? row.tipo_servicio : 'Poda';
+  const cantidad = parseInt(row.cantidad_arboles, 10);
+  $('cantidad').value = row.tipo_servicio === 'Desbroce' && (!Number.isFinite(cantidad) || cantidad < 1)
+    ? ''
+    : String(Number.isFinite(cantidad) && cantidad > 0 ? cantidad : 1);
+  actualizarCantidad();
   $('fechaRecepcion').value = row.fecha_recepcion || todayISO();
   $('fechaProgramada').value = row.fecha_programada || '';
   $('estatus').value = row.estatus || 'Pendiente';
@@ -116,9 +188,10 @@ function llenar(row) {
   modoEdicion(true);
 }
 
-function abrir(row, pedirFecha = false) {
+function abrir(row, pedirFecha = false, detalle = false) {
   if (row) llenar(row);
   else limpiar();
+  aplicarLectura(Boolean(row) && detalle && !pedirFecha);
   const modal = $('modalPoda');
   if (!modal.open) modal.showModal();
   if (pedirFecha) {
@@ -127,7 +200,7 @@ function abrir(row, pedirFecha = false) {
     $('fechaProgramada').focus();
     return;
   }
-  $('nombre').focus();
+  if (!soloLectura) $('nombre').focus();
 }
 
 function cerrar() {
@@ -162,7 +235,12 @@ export async function iniciar() {
   if (!paginaVigente('podas')) return;
   editando = null;
   bindToast();
-  ['nombre', 'telefono', 'permiso', 'direccion', 'observaciones'].forEach((id) => vigilarTexto($(id)));
+  ['nombre', 'telefono', 'permiso', 'direccion', 'colonia', 'observaciones'].forEach((id) => vigilarTexto($(id)));
+  $('tipoLocalidad').addEventListener('change', actualizarLugar);
+  $('tipoServicio').addEventListener('change', actualizarCantidad);
+  $('fechaProgramada').addEventListener('change', sincronizarEstatusConFecha);
+  actualizarLugar();
+  actualizarCantidad();
   const filtro = leerParametros().get('estatus');
   if (['Pendiente', 'Programado', 'Realizado'].includes(filtro)) $('filtroEstatus').value = filtro;
 
@@ -177,10 +255,19 @@ export async function iniciar() {
       const row = registros.find((item) => item.id === id);
       if (row) abrir(row);
     },
+    verRegistro: (id) => {
+      const row = registros.find((item) => item.id === id);
+      if (row) abrir(row, false, true);
+    },
   });
   const vista = bindCambioVista();
   if (filtro) vista.mostrarRegistros();
   $('btnNueva').addEventListener('click', () => abrir(null));
+  $('btnEditarDetalle').addEventListener('click', () => {
+    aplicarLectura(false);
+    modoEdicion(true);
+    $('nombre').focus();
+  });
   $('btnCerrar').addEventListener('click', cerrar);
   $('btnCancelar').addEventListener('click', cerrar);
   $('btnLimpiar').addEventListener('click', limpiar);
@@ -193,6 +280,7 @@ export async function iniciar() {
 
   $('formPoda').addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (soloLectura) return;
     const datos = filaDatos();
     if (!exigirFecha(datos)) return;
     $('btnGuardar').disabled = true;
@@ -210,6 +298,12 @@ export async function iniciar() {
   });
 
   $('tabla').addEventListener('click', async (event) => {
+    const ver = event.target.closest('[data-ver]');
+    if (ver) {
+      const row = registros.find((item) => item.id === ver.dataset.ver);
+      if (row) abrir(row, false, true);
+      return;
+    }
     const editar = event.target.closest('[data-editar]');
     if (editar) {
       const row = registros.find((item) => item.id === editar.dataset.editar);

@@ -147,8 +147,8 @@ function render() {
       <td>${row.km_anterior ?? ''}</td>
       <td>${row.km_actual ?? ''}</td>
       <td class="acciones">
-        <button type="button" class="btn btn-ghost" data-accion="ver" data-id="${esc(row.id)}" aria-label="Ver detalle">${EYE}</button>
-        <button type="button" class="btn btn-ghost" data-accion="editar" data-id="${esc(row.id)}" aria-label="Editar bitácora">${PENCIL}</button>
+        <button type="button" class="btn btn-icon" data-accion="ver" data-id="${esc(row.id)}" aria-label="Ver detalle">${EYE}</button>
+        <button type="button" class="btn btn-icon" data-accion="editar" data-id="${esc(row.id)}" aria-label="Editar bitácora">${PENCIL}</button>
       </td>
     </tr>`).join('');
   paginator.update(totalBitacoras);
