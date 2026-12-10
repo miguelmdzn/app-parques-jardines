@@ -131,6 +131,12 @@
     const id = {
       'podas.html': 'navPodas',
       'agua.html': 'navAgua',
+      'personal.html': 'navPersonal',
+      'gasolina.html': 'navGasolina',
+      'vehiculos.html': 'navGasolina',
+      'bitacoras-combustible.html': 'navGasolina',
+      'ajustes-combustible.html': 'navGasolina',
+      'adquisiciones.html': 'navAdquisiciones',
       'index.html': 'navPodas',
     }[archivo] || 'navPodas';
     document.querySelectorAll('.sidebar-link').forEach((link) => {
@@ -161,7 +167,7 @@
   function esSeccion(url) {
     if (url.origin !== location.origin) return false;
     const archivo = (url.pathname.split('/').pop() || '').toLowerCase();
-    return ['podas.html', 'agua.html', 'poda.html', 'pipa.html', 'index.html', ''].includes(archivo);
+    return ['podas.html', 'agua.html', 'personal.html', 'gasolina.html', 'vehiculos.html', 'bitacoras-combustible.html', 'ajustes-combustible.html', 'adquisiciones.html', 'poda.html', 'pipa.html', 'index.html', ''].includes(archivo);
   }
 
   let visita = 0;
@@ -195,7 +201,7 @@
 
   function precargarSecciones() {
     const actual = (location.pathname.split('/').pop() || 'podas.html').toLowerCase();
-    ['podas.html', 'agua.html'].forEach((archivo) => {
+    ['podas.html', 'agua.html', 'personal.html', 'gasolina.html', 'vehiculos.html', 'bitacoras-combustible.html', 'ajustes-combustible.html', 'adquisiciones.html'].forEach((archivo) => {
       if (archivo === actual || paginas.has(archivo)) return;
       const url = new URL(archivo, location.href);
       fetch(url.href).then((respuesta) => (respuesta.ok ? respuesta.text() : '')).then((html) => {
@@ -251,7 +257,7 @@
     });
     main.replaceWith(document.importNode(nuevoMain, true));
 
-    const temas = ['theme-podas', 'theme-agua'];
+    const temas = ['theme-podas', 'theme-agua', 'theme-personal', 'theme-gasolina', 'theme-adquisiciones'];
     const siguiente = temas.find((tema) => doc.body.classList.contains(tema));
     const puesto = temas.find((tema) => document.body.classList.contains(tema));
     if (siguiente !== puesto) {

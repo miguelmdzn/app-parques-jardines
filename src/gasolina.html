@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GASOLINA · PARQUES Y JARDINES</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="ambient.js" defer></script>
+  </head>
+  <body class="theme-gasolina">
+    <div id="toast" class="toast hidden" role="status">
+      <span class="toast-icon" aria-hidden="true">💧</span>
+      <span id="toastMessage"></span>
+      <button type="button" id="toastClose" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="app-shell">
+      <div id="appSidebarMount"></div>
+      <script src="sidebar.js"></script>
+      <main class="app-main app-container">
+        <header class="page-head page-head-bar hero-organic hero-water">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> Combustible</p>
+            <h1>Control de combustibles</h1>
+            <p class="lede">Catálogo de vehículos, bitácoras de consumo y presupuesto semanal de $4,500.00.</p>
+          </div>
+        </header>
+        <div class="fuel-hub">
+          <a href="vehiculos.html" class="fuel-choice">
+            <span class="fuel-kicker">01</span>
+            <span class="fuel-title">Catálogo de vehículos</span>
+            <span class="fuel-desc">Registra, consulta, edita y desactiva las unidades del departamento.</span>
+            <span class="fuel-go">Abrir</span>
+          </a>
+          <a href="bitacoras-combustible.html" class="fuel-choice">
+            <span class="fuel-kicker">02</span>
+            <span class="fuel-title">Bitácoras de combustible</span>
+            <span class="fuel-desc">Tickets, comisiones, litros, kilometraje y nivel del tanque.</span>
+            <span class="fuel-go">Abrir</span>
+          </a>
+          <a href="ajustes-combustible.html" class="fuel-choice">
+            <span class="fuel-kicker">03</span>
+            <span class="fuel-title">Ajustes de combustible</span>
+            <span class="fuel-desc">Presupuesto semanal de $4,500.00 y transferencias entre vehículos.</span>
+            <span class="fuel-go">Abrir</span>
+          </a>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="gasolina.js"></script>
+  </body>
+</html>

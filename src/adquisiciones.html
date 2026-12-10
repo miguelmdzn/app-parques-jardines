@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ADQUISICIONES · PARQUES Y JARDINES</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="ambient.js" defer></script>
+  </head>
+  <body class="theme-adquisiciones">
+    <div id="toast" class="toast hidden" role="status">
+      <span class="toast-icon" aria-hidden="true">🌿</span>
+      <span id="toastMessage"></span>
+      <button type="button" id="toastClose" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="app-shell">
+      <div id="appSidebarMount"></div>
+      <script src="sidebar.js"></script>
+      <main class="app-main app-container">
+        <header class="page-head page-head-bar hero-organic noprint">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> Compras</p>
+            <h1>Requisición de pago</h1>
+            <p class="lede">Llena los datos de la factura. Al imprimir solo sale el texto, para colocarlo sobre la hoja del formato (21.4 cm de ancho por 28 cm de alto). En la impresora usa escala 100% y desactiva encabezados y pies de página.</p>
+          </div>
+        </header>
+        <section class="panel panel-organic noprint" id="formRequi">
+          <h2>Encabezado</h2>
+          <div class="form-grid">
+            <label class="field col-2"><span class="field-label">Proveedor</span><input class="field-input" id="proveedor" autocomplete="off"></label>
+            <label class="field col-2"><span class="field-label">Dirección / depto. solicitante</span><input class="field-input" id="direccion" autocomplete="off" placeholder="Parques y Jardines"></label>
+            <label class="field col-2"><span class="field-label">Lugar de entrega</span><input class="field-input" id="lugar" autocomplete="off"></label>
+            <label class="field col-2"><span class="field-label">Fecha</span><input class="field-input" id="fecha" type="date"></label>
+            <label class="field col-2"><span class="field-label">Aut. presupuestal</span><input class="field-input" id="autPresupuestal" autocomplete="off"></label>
+            <label class="field"><span class="field-label">No. partida</span><input class="field-input" id="noPartida" autocomplete="off"></label>
+            <label class="field"><span class="field-label">No. prov. municipal</span><input class="field-input" id="noProv" autocomplete="off"></label>
+          </div>
+          <h2>Partidas de la factura</h2>
+          <div class="table-wrap">
+            <table class="records-table rq-edit">
+              <thead>
+                <tr>
+                  <th>Cantidad</th><th>Unidad</th><th>Descripción</th><th>P. unitario</th><th>Importe</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="lineasBody"></tbody>
+            </table>
+          </div>
+          <p class="rq-aviso hidden" id="avisoPartidas">Hay tantas partidas que el texto ya no cabe en el cuadro de la descripción. Quita alguna o acorta el texto antes de imprimir.</p>
+          <button type="button" class="btn btn-secondary" id="btnAgregar">Agregar partida</button>
+          <h2>Cierre</h2>
+          <label class="field"><span class="field-label">Objetivo de la compra u observaciones</span><textarea class="field-input" id="objetivo" rows="4"></textarea></label>
+          <div class="form-grid">
+            <label class="field"><span class="field-label">IVA % (se calcula solo)</span><input class="field-input" id="ivaTasa" data-keep-case="true" inputmode="decimal" value="16"></label>
+            <label class="field"><span class="field-label">IVA de la factura, si es distinto</span><input class="field-input" id="ivaManual" data-keep-case="true" inputmode="decimal" placeholder="Opcional"></label>
+            <label class="field"><span class="field-label">Total de la factura, si es distinto</span><input class="field-input" id="totalManual" data-keep-case="true" inputmode="decimal" placeholder="Opcional"></label>
+            <label class="field"><span class="field-label">Ret ISR</span><input class="field-input" id="retIsr" data-keep-case="true" inputmode="decimal" value="0.00"></label>
+            <label class="field"><span class="field-label">Red Cedular</span><input class="field-input" id="redCedular" data-keep-case="true" inputmode="decimal" value="0.00"></label>
+          </div>
+          <div class="rq-totals">
+            <span>Subtotal</span><strong id="lblSubtotal">—</strong>
+            <span>IVA</span><strong id="lblIva">—</strong>
+            <span>Total</span><strong id="lblTotal">—</strong>
+            <span>Ret ISR</span><strong id="lblRetIsr">$0.00</strong>
+            <span>Red Cedular</span><strong id="lblRedCed">$0.00</strong>
+          </div>
+          <div class="form-grid">
+            <label class="field col-2"><span class="field-label">Elaboró</span><textarea class="field-input" id="elaboro" rows="3" placeholder="Nombre y puesto"></textarea></label>
+            <label class="field col-2"><span class="field-label">Autorizó departamento</span><textarea class="field-input" id="autorizoDep" rows="3" placeholder="Nombre y puesto"></textarea></label>
+            <label class="field col-4"><span class="field-label">Autorizó adquisiciones</span><textarea class="field-input" id="autorizoAdq" rows="3" placeholder="Nombre y puesto"></textarea></label>
+          </div>
+          <h2>Ajuste fino de impresión</h2>
+          <p class="fuel-note">Si al probar una hoja el texto queda corrido, mueve estos milímetros. Derecha y abajo son números positivos.</p>
+          <div class="form-grid">
+            <label class="field"><span class="field-label">Horizontal (mm)</span><input class="field-input" id="ajusteX" type="number" step="0.5" value="0"></label>
+            <label class="field"><span class="field-label">Vertical (mm)</span><input class="field-input" id="ajusteY" type="number" step="0.5" value="0"></label>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="btnVista">Ver vista previa</button>
+            <button type="button" class="btn btn-primary" id="btnImprimir">Imprimir en el formato</button>
+            <button type="button" class="btn btn-secondary" id="btnLimpiar">Limpiar</button>
+          </div>
+        </section>
+
+        <div id="modalVista" class="rq-modal modal-overlay hidden" role="dialog" aria-modal="true">
+          <div class="rq-modal-bar noprint">
+            <p id="tituloVista">Vista previa sobre el formato. Esa imagen no se imprime.</p>
+            <button type="button" class="btn btn-secondary" id="btnCerrarVista">Cerrar</button>
+          </div>
+          <div class="rq-scale">
+            <div class="rq-page" id="rqPage">
+              <div class="rq-val rq-proveedor" id="outProveedor"></div>
+              <div class="rq-val rq-direccion" id="outDireccion"></div>
+              <div class="rq-val rq-lugar" id="outLugar"></div>
+              <div class="rq-val rq-fecha" id="outFecha"></div>
+              <div class="rq-val rq-aut" id="outAut"></div>
+              <div class="rq-val rq-partida" id="outPartida"></div>
+              <div class="rq-val rq-noprov" id="outNoProv"></div>
+              <div class="rq-partidas" id="outPartidas"></div>
+              <div class="rq-val rq-objetivo" id="outObjetivo"></div>
+              <div class="rq-val rq-sub" id="outSubtotal"></div>
+              <div class="rq-val rq-iva" id="outIva"></div>
+              <div class="rq-val rq-total" id="outTotal">
+                <span id="outRetIsr"></span>
+                <span class="rq-total-num" id="outTotalNum"></span>
+                <span id="outRedCed"></span>
+              </div>
+              <div class="rq-val rq-elaboro" id="outElaboro"></div>
+              <div class="rq-val rq-autdep" id="outAutDep"></div>
+              <div class="rq-val rq-adq" id="outAdq"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="adquisiciones.js"></script>
+  </body>
+</html>

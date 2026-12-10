@@ -6,6 +6,18 @@ export function todayISO() {
   return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;
 }
 
+export function dinero(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  return n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+}
+
+export function cantidadTexto(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  return n.toLocaleString('es-MX', { maximumFractionDigits: 2 });
+}
+
 export function fmtFecha(iso) {
   if (!iso) return '—';
   const [anio, mes, dia] = String(iso).split('-');

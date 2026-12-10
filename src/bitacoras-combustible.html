@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BITÁCORAS · PARQUES Y JARDINES</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="ambient.js" defer></script>
+  </head>
+  <body class="theme-gasolina">
+    <div id="toast" class="toast hidden" role="status">
+      <span class="toast-icon" aria-hidden="true">💧</span>
+      <span id="toastMessage"></span>
+      <button type="button" id="toastClose" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="app-shell">
+      <div id="appSidebarMount"></div>
+      <script src="sidebar.js"></script>
+      <main class="app-main app-container">
+        <header class="page-head page-head-bar hero-organic hero-water">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> Combustible</p>
+            <h1>Bitácoras de combustible</h1>
+            <p class="lede">Registro de tickets, comisiones, litros, importes, kilometraje y nivel del tanque. Estos registros no modifican el presupuesto semanal.</p>
+          </div>
+          <div class="page-actions">
+            <a class="btn btn-secondary" href="gasolina.html">Regresar</a>
+          </div>
+        </header>
+
+        <section class="panel panel-organic records-container-card" id="seccionListaBitacoras">
+          <div class="toolbar">
+            <div class="search-pill-wrap">
+              <span class="search-ico" aria-hidden="true">🫧</span>
+              <input class="toolbar-input" id="buscarBitacora" type="search" placeholder="Buscar por placa, ticket, comisión o serie">
+            </div>
+            <button type="button" class="btn btn-secondary" id="btnPdfBitacoras">Generar PDF</button>
+            <button type="button" class="btn btn-primary btn-bloom" id="btnNuevaBitacora">Nueva bitácora</button>
+          </div>
+          <p class="fuel-totals">
+            <span id="lblTotalBitacoras">0 registros</span>
+            <span>Litros: <strong id="totalLitros">0,000</strong></span>
+            <span>Importe: <strong id="totalImporte">$0.00</strong></span>
+          </p>
+          <div class="table-wrap">
+            <table class="records-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th><th>Ticket</th><th>Placa</th><th>Comisión</th><th>Litros</th><th>Importe</th><th>Km anterior</th><th>Km actual</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="tablaBitacoras"></tbody>
+            </table>
+          </div>
+          <div class="table-pagination" id="tablePagination"></div>
+        </section>
+
+        <section class="panel panel-organic hidden" id="panelBitacora">
+          <h2 id="tituloFormBitacora">Nueva bitácora</h2>
+          <form id="formBitacora" autocomplete="off">
+            <div class="form-grid">
+              <label class="field col-2"><span class="field-label">Vehículo</span><select class="field-select" id="vehiculoBitacora" required></select></label>
+            </div>
+            <div id="bloqueUltimasCargas" class="bitacora-previas">
+              <p class="fuel-note">Últimas dos cargas de este vehículo.</p>
+              <div class="table-wrap">
+                <table class="records-table">
+                  <thead><tr><th>Fecha</th><th>Ticket</th><th>Comisión</th><th>Litros</th><th>Importe</th><th>Km anterior</th><th>Km actual</th></tr></thead>
+                  <tbody id="tablaUltimasCargas"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="form-grid">
+              <label class="field"><span class="field-label">Fecha</span><input class="field-input" id="fechaTicket" type="date" required></label>
+              <label class="field"><span class="field-label">Núm. de ticket</span><input class="field-input" id="numeroTicket" required></label>
+              <label class="field col-2"><span class="field-label">Lugar de comisión</span><input class="field-input" id="lugarComision"></label>
+              <label class="field"><span class="field-label">Litros</span><input class="field-input" id="litros" inputmode="decimal" required></label>
+              <label class="field"><span class="field-label">Importe</span><input class="field-input" id="importe" inputmode="decimal" required></label>
+              <label class="field"><span class="field-label">Km anterior</span><input class="field-input" id="kmAnterior" inputmode="numeric"></label>
+              <label class="field"><span class="field-label">Km actual</span><input class="field-input" id="kmActual" inputmode="numeric"></label>
+              <div class="field col-4"><span class="field-label">Nivel del tanque</span><div id="relojNiveles" class="nivel-reloj"></div></div>
+              <div class="field col-4"><span class="field-label">Antes de cargar</span><div id="nivelAntes"></div></div>
+              <div class="field col-4"><span class="field-label">Después de cargar</span><div id="nivelDespues"></div></div>
+              <label class="field col-4"><span class="field-label">Observaciones</span><input class="field-input" id="observaciones"></label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Guardar bitácora</button>
+              <button type="button" class="btn btn-secondary" id="btnCancelarBitacora">Cancelar</button>
+              <button type="button" class="btn btn-danger hidden" id="btnAdminDelete">Eliminar completamente</button>
+            </div>
+          </form>
+        </section>
+
+        <div id="modalDetalleBitacora" class="modal-overlay hidden" role="dialog" aria-modal="true">
+          <div class="modal-card">
+            <h2>Detalle de la bitácora</h2>
+            <div id="detalleBitacoraCuerpo"></div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" id="btnCerrarDetalleBitacora">Cerrar</button>
+              <button type="button" class="btn btn-primary" id="btnEditarDesdeDetalleBitacora">Editar</button>
+            </div>
+          </div>
+        </div>
+        <div id="modalPdfBitacora" class="modal-overlay hidden" role="dialog" aria-modal="true">
+          <div class="modal-card">
+            <h2>Periodo del documento</h2>
+            <p>Indica desde qué fecha hasta qué fecha se incluyen los tickets.</p>
+            <form id="formPdfBitacora" class="form-grid" autocomplete="off">
+              <label class="field col-2"><span class="field-label">Fecha inicial</span><input class="field-input" id="pdfDesde" type="date" required></label>
+              <label class="field col-2"><span class="field-label">Fecha final</span><input class="field-input" id="pdfHasta" type="date" required></label>
+              <label class="field col-4"><span class="field-label">Orden en la tabla</span>
+                <select class="field-select" id="pdfOrden">
+                  <option value="asc">De la fecha más antigua a la más reciente</option>
+                  <option value="desc" selected>De la fecha más reciente a la más antigua</option>
+                </select>
+              </label>
+              <label class="field col-4"><span class="field-label">Elaboró</span><input class="field-input" id="pdfElaboro" value="Miguel Angel Méndez Núñez"></label>
+              <div class="col-4 form-actions">
+                <button type="button" class="btn btn-secondary" id="btnCancelarPdf">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Generar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="bitacoras-combustible.js"></script>
+  </body>
+</html>

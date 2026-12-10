@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PERSONAL · PARQUES Y JARDINES</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="ambient.js" defer></script>
+  </head>
+  <body class="theme-personal">
+    <div id="toast" class="toast hidden" role="status">
+      <span class="toast-icon" aria-hidden="true">✿</span>
+      <span id="toastMessage"></span>
+      <button type="button" id="toastClose" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="app-shell">
+      <div id="appSidebarMount"></div>
+      <script src="sidebar.js"></script>
+      <main class="app-main">
+        <header class="page-head page-head-bar hero-organic">
+          <div class="hero-botanical-art" aria-hidden="true">
+            <svg class="hero-svg-branch" viewBox="0 0 240 130" fill="none">
+              <path d="M210 110 C175 88, 152 60, 125 46 C96 31, 64 36, 36 18" stroke="#4c8c64" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>
+              <path d="M125 46 C125 24, 145 10, 162 14 C156 32, 140 46, 125 46Z" fill="#d5ebd9" opacity="0.85"/>
+              <path d="M84 36 C78 16, 94 4, 108 10 C104 26, 94 36, 84 36Z" fill="#fadbe4" opacity="0.9"/>
+              <circle cx="108" cy="14" r="5" fill="#f4bccd" opacity="0.85"/>
+            </svg>
+          </div>
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> Plantilla</p>
+            <h1>Personal</h1>
+            <p class="lede">Trabajadores de parques y jardines, con cargo, número y estatus.</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-primary btn-bloom" type="button" id="btnNueva">
+              <span class="btn-ico" aria-hidden="true">✦</span>
+              <span>Nuevo personal</span>
+            </button>
+          </div>
+          <svg class="hero-wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,30 C220,65 420,-5 680,28 C920,58 1060,12 1200,32 L1200,60 L0,60 Z" fill="rgba(255,252,247,0.52)"/>
+          </svg>
+        </header>
+        <section class="panel panel-organic">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <h2>Plantilla registrada</h2>
+              <span class="count-pill" id="total">0</span>
+            </div>
+            <span class="panel-flora-tag" aria-hidden="true">✿ Cuadrillas del jardín</span>
+          </div>
+          <div class="toolbar">
+            <div class="search-pill-wrap">
+              <span class="search-ico" aria-hidden="true">❀</span>
+              <input class="toolbar-input" id="buscar" type="search" placeholder="Buscar por nombre, cargo o número">
+            </div>
+            <select class="toolbar-select" id="filtroEstatus">
+              <option value="">TODOS</option>
+              <option value="Activo">ACTIVOS</option>
+              <option value="Inactivo">INACTIVOS</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Cargo</th>
+                  <th>Núm. trabajador</th>
+                  <th>Checador</th>
+                  <th>Estatus</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="tabla"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+    <dialog class="modal" id="modalFicha" aria-labelledby="formTitle">
+      <div class="modal-card">
+        <div class="modal-ribbon" aria-hidden="true">
+          <svg viewBox="0 0 600 44" preserveAspectRatio="none">
+            <path d="M0,0 L600,0 L600,26 C470,48 330,8 190,30 C95,44 35,28 0,20 Z" fill="url(#cintaPersonal)"/>
+            <defs>
+              <linearGradient id="cintaPersonal" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#d5ebd9"/>
+                <stop offset="55%" stop-color="#f8f2e7"/>
+                <stop offset="100%" stop-color="#fadbe4"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="modal-head">
+          <div>
+            <h2 id="formTitle">Nuevo trabajador</h2>
+            <p>Nombre, cargo y números de la plantilla.</p>
+          </div>
+          <button class="modal-close" type="button" id="btnCerrar" aria-label="Cerrar">&times;</button>
+        </div>
+        <form id="formFicha" autocomplete="off">
+          <div class="form-grid">
+            <label class="field col-2">
+              <span class="field-label">Nombre(s) <span class="req">*</span></span>
+              <input class="field-input" id="nombres" required placeholder="Ej. Juan Manuel">
+            </label>
+            <label class="field">
+              <span class="field-label">Primer apellido</span>
+              <input class="field-input" id="apellido1" placeholder="Ej. Pérez">
+            </label>
+            <label class="field">
+              <span class="field-label">Segundo apellido</span>
+              <input class="field-input" id="apellido2" placeholder="Ej. López">
+            </label>
+            <label class="field col-2">
+              <span class="field-label">Cargo o puesto</span>
+              <input class="field-input" id="cargo" placeholder="Ej. Jardinero / Cuadrilla 1">
+            </label>
+            <label class="field">
+              <span class="field-label">Núm. de trabajador</span>
+              <input class="field-input" id="numeroTrabajador" placeholder="Ej. TR-012">
+            </label>
+            <label class="field">
+              <span class="field-label">Núm. de checador</span>
+              <input class="field-input" id="numeroChecador" placeholder="Ej. 1045">
+            </label>
+            <label class="field col-2">
+              <span class="field-label">Estatus</span>
+              <select class="field-select" id="estatus">
+                <option value="Activo">ACTIVO</option>
+                <option value="Inactivo">INACTIVO</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit" id="btnGuardar">Guardar personal</button>
+            <button class="btn btn-secondary" type="button" id="btnLimpiar">Limpiar</button>
+            <button class="btn btn-secondary" type="button" id="btnCancelar">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+    <script type="module" src="personal.js"></script>
+  </body>
+</html>

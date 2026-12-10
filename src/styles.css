@@ -361,7 +361,8 @@ body.is-leaving .page-veil {
   border: 1.5px solid rgba(255, 252, 247, 0.9);
   border-radius: 36px 56px 40px 64px / 44px 34px 58px 42px;
   box-shadow: var(--shadow-float);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   align-self: flex-start;
   position: sticky;
   top: 18px;
@@ -1791,5 +1792,320 @@ html.en-escritorio .toolbar-select {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ===== Combustible y requisiciones ===== */
+.sidebar-brand-badge {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50% 42% 54% 46%;
+  background: rgba(255, 252, 247, 0.8);
+  color: var(--pink-ink);
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.sidebar-brand-badge.is-admin-on {
+  background: var(--pink-300);
+  box-shadow: 0 8px 18px rgba(229, 147, 171, 0.35);
+}
+
+.fuel-hub {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fuel-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 210px;
+  padding: 22px 20px 18px;
+  text-decoration: none;
+  color: var(--sage-deep);
+  background: linear-gradient(165deg, rgba(255, 252, 247, 0.92), rgba(213, 235, 217, 0.72) 58%, rgba(250, 219, 228, 0.78));
+  border: 1.5px solid rgba(255, 252, 247, 0.95);
+  border-radius: 32px 42px 28px 48px / 36px 28px 46px 30px;
+  box-shadow: var(--shadow-float);
+}
+
+.fuel-choice:hover {
+  transform: translateY(-2px);
+}
+
+.fuel-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--pink-ink);
+}
+
+.fuel-title {
+  font-family: Fraunces, serif;
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.fuel-desc {
+  color: var(--muted);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.fuel-go {
+  margin-top: auto;
+  align-self: flex-start;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--sage-500);
+  color: #fffcf7;
+  font-weight: 700;
+}
+
+.fuel-note,
+.fuel-totals {
+  margin: 8px 4px 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.fuel-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.fuel-totals strong,
+.rq-totals strong {
+  color: var(--sage-deep);
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: rgba(44, 94, 69, 0.28);
+  overflow: auto;
+}
+
+.modal-overlay .modal-card {
+  width: min(640px, 100%);
+  padding: 22px 22px 18px;
+  background: #fffcf7;
+  border-radius: 28px;
+  box-shadow: var(--shadow-float);
+}
+
+.modal-overlay h2 {
+  margin: 0 0 8px;
+  color: var(--sage-deep);
+  font-family: Fraunces, serif;
+}
+
+.nivel-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nivel-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 92px;
+  padding: 8px 4px;
+  border: 1.5px solid transparent;
+  border-radius: 18px;
+  background: rgba(255, 252, 247, 0.7);
+  color: var(--sage-deep);
+  cursor: pointer;
+}
+
+.nivel-option.is-selected {
+  border-color: var(--pink-400);
+  background: linear-gradient(160deg, var(--pink-100), var(--sage-100));
+}
+
+.nivel-relojes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.nivel-reloj-item {
+  text-align: center;
+  color: var(--sage-deep);
+  font-weight: 700;
+}
+
+.nivel-reloj-item p {
+  margin: 4px 0 0;
+}
+
+.table-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.pagination-controls,
+.pagination-pages-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.pagination-btn {
+  border: 1.5px solid rgba(62, 122, 88, 0.25);
+  background: #fffcf7;
+  color: var(--sage-deep);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pagination-btn.active,
+.pagination-btn:hover {
+  background: var(--sage-200);
+}
+
+.pagination-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.rq-aviso {
+  margin: 8px 0 0;
+  color: var(--pink-ink);
+  font-weight: 700;
+}
+
+.rq-totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  margin: 12px 0;
+}
+
+.rq-desc {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.rq-importe,
+.rq-money {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rq-modal-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: min(21.4cm, 100%);
+  margin: 0 auto 12px;
+}
+
+.rq-scale {
+  zoom: 0.78;
+  display: flex;
+  justify-content: center;
+}
+
+.rq-page {
+  width: 21.4cm;
+  height: 28cm;
+  position: relative;
+  background: #fff;
+  color: #111;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.rq-val {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 0 0.1cm;
+  color: #111;
+  font-weight: 700;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.rq-proveedor { left: 1.05cm; top: 3.05cm; width: 9.9cm; height: 1.05cm; font-size: 11pt; display: flex; align-items: flex-end; }
+.rq-direccion { left: 11.2cm; top: 2.9cm; width: 9cm; height: 0.4cm; font-size: 9pt; display: flex; align-items: flex-end; }
+.rq-lugar { left: 11.2cm; top: 3.82cm; width: 5.05cm; height: 0.38cm; font-size: 9pt; display: flex; align-items: flex-end; }
+.rq-fecha { left: 16.52cm; top: 4.15cm; width: 3.7cm; height: 0.95cm; font-size: 11pt; display: flex; align-items: center; justify-content: center; }
+.rq-aut { left: 1.05cm; top: 4.7cm; width: 6.4cm; height: 0.42cm; font-size: 9pt; display: flex; align-items: flex-end; }
+.rq-partida { left: 7.7cm; top: 4.7cm; width: 3.25cm; height: 0.42cm; font-size: 9pt; display: flex; align-items: flex-end; }
+.rq-noprov { left: 11.2cm; top: 4.7cm; width: 5.05cm; height: 0.42cm; font-size: 9pt; display: flex; align-items: flex-end; }
+.rq-partidas { position: absolute; left: 0; top: 6.52cm; width: 21.4cm; height: 13.38cm; overflow: hidden; }
+.rq-line { display: grid; grid-template-columns: 0.96cm 2.33cm 2.24cm 9.09cm 2.86cm 2.87cm 1.05cm; min-height: 0.46cm; font-size: 9pt; font-weight: 700; text-transform: uppercase; }
+.rq-line span { padding: 0.04cm 0.12cm 0; overflow: hidden; }
+.rq-c, .rq-u { text-align: center; }
+.rq-d { white-space: pre-wrap; word-break: break-word; }
+.rq-pu, .rq-pt { text-align: right; font-variant-numeric: tabular-nums; }
+.rq-objetivo { left: 1.08cm; top: 20.62cm; width: 13.35cm; height: 2.5cm; font-size: 9.5pt; white-space: pre-wrap; }
+.rq-sub, .rq-iva { left: 17.55cm; width: 2.68cm; height: 0.9cm; font-size: 10pt; display: flex; align-items: center; justify-content: flex-end; padding-right: 0.12cm; }
+.rq-sub { top: 20.18cm; }
+.rq-iva { top: 21.28cm; }
+.rq-total { left: 17.4cm; top: 22.33cm; width: 2.85cm; height: 1.02cm; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; font-size: 6.5pt; line-height: 1.05; text-transform: none; padding-right: 0.06cm; }
+.rq-total-num { font-size: 8.5pt; }
+.rq-elaboro, .rq-autdep, .rq-adq { top: 24.95cm; height: 1.85cm; font-size: 10pt; text-align: center; white-space: pre-wrap; }
+.rq-elaboro { left: 1.05cm; width: 6.15cm; }
+.rq-autdep { left: 7.5cm; width: 6.15cm; }
+.rq-adq { left: 14.05cm; width: 6.15cm; }
+
+@media screen {
+  .rq-page {
+    background-image: url("requi-formato.jpg");
+    background-repeat: no-repeat;
+    background-size: 21.4cm 28cm;
+    box-shadow: 0 10px 30px rgba(44, 94, 69, 0.16);
+  }
+}
+
+@media (max-width: 980px) {
+  .fuel-hub { grid-template-columns: 1fr; }
+  .rq-scale { zoom: 0.48; }
+}
+
+@media print {
+  @page { size: 21.4cm 28cm; margin: 0; }
+  .noprint, .app-sidebar, .toast, .ambient-sky, .page-veil, .sidebar-brand-badge { display: none !important; }
+  .rq-modal, .rq-modal.hidden {
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: none !important;
+  }
+  .rq-scale { zoom: 1 !important; display: block !important; }
+  .rq-page {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    background: none !important;
+    background-image: none !important;
   }
 }

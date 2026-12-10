@@ -5,6 +5,12 @@ const PAGINA_ACTIVA = {
   'poda.html': 'navPodas',
   'agua.html': 'navAgua',
   'pipa.html': 'navAgua',
+  'personal.html': 'navPersonal',
+  'gasolina.html': 'navGasolina',
+  'vehiculos.html': 'navGasolina',
+  'bitacoras-combustible.html': 'navGasolina',
+  'ajustes-combustible.html': 'navGasolina',
+  'adquisiciones.html': 'navAdquisiciones',
 };
 
 const MENU = `
@@ -32,6 +38,7 @@ const MENU = `
       <span class="sidebar-brand-sub">y Jardines</span>
     </span>
   </a>
+  <button type="button" class="sidebar-brand-badge" title="Modo administrador" aria-label="Modo administrador">✿</button>
 
   <div class="sidebar-divider" aria-hidden="true">
     <svg viewBox="0 0 180 18" preserveAspectRatio="none">
@@ -64,6 +71,43 @@ const MENU = `
       <span class="nav-label">Pipas</span>
       <span class="nav-sparkle" aria-hidden="true">💧</span>
     </a>
+
+    <a href="personal.html" class="sidebar-link" id="navPersonal">
+      <span class="nav-orb" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <circle cx="9" cy="8" r="3" fill="#fadbe4" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M4.5 18.5c.6-2.8 2.6-4.2 4.5-4.2s3.9 1.4 4.5 4.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="16.2" cy="8.4" r="2.2" fill="#d5ebd9" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M15 14.4c1.6.3 2.9 1.5 3.5 3.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="nav-label">Personal</span>
+      <span class="nav-sparkle" aria-hidden="true">✿</span>
+    </a>
+
+    <a href="gasolina.html" class="sidebar-link" id="navGasolina">
+      <span class="nav-orb" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M12 3.5C12 3.5 7.2 9.2 7.2 13a4.8 4.8 0 0 0 9.6 0C16.8 9.2 12 3.5 12 3.5Z" fill="#d5ebd9" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M10.2 13.2a2 2 0 0 0 1.8 1.8" stroke="#fffcf7" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="16.8" cy="6.2" r="1.5" fill="#fadbe4"/>
+        </svg>
+      </span>
+      <span class="nav-label">Gasolina</span>
+      <span class="nav-sparkle" aria-hidden="true">💧</span>
+    </a>
+
+    <a href="adquisiciones.html" class="sidebar-link" id="navAdquisiciones">
+      <span class="nav-orb" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M5 8.5h14l-1.2 9.2a2 2 0 0 1-2 1.7H8.2a2 2 0 0 1-2-1.7L5 8.5Z" fill="#fffcf7" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M9 8.4V7a3 3 0 0 1 6 0v1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="12" cy="13.2" r="1.3" fill="#f4bccd"/>
+        </svg>
+      </span>
+      <span class="nav-label">Adquisiciones</span>
+      <span class="nav-sparkle" aria-hidden="true">🌿</span>
+    </a>
   </nav>
 
   <div class="sidebar-foot">
@@ -90,4 +134,12 @@ if (mount) {
     actual.classList.add('is-active');
     actual.setAttribute('aria-current', 'page');
   }
+}
+
+if (!document.querySelector('script[data-admin-mode]')) {
+  const admin = document.createElement('script');
+  admin.type = 'module';
+  admin.src = 'admin-mode.js';
+  admin.dataset.adminMode = '1';
+  document.body.appendChild(admin);
 }

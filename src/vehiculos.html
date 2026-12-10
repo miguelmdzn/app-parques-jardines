@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VEHÍCULOS · PARQUES Y JARDINES</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="ambient.js" defer></script>
+  </head>
+  <body class="theme-gasolina">
+    <div id="toast" class="toast hidden" role="status">
+      <span class="toast-icon" aria-hidden="true">💧</span>
+      <span id="toastMessage"></span>
+      <button type="button" id="toastClose" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="app-shell">
+      <div id="appSidebarMount"></div>
+      <script src="sidebar.js"></script>
+      <main class="app-main app-container">
+        <header class="page-head page-head-bar hero-organic hero-water">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> Combustible</p>
+            <h1>Catálogo de vehículos</h1>
+            <p class="lede">Alta, consulta, edición y desactivación de las unidades del control de combustibles.</p>
+          </div>
+          <div class="page-actions">
+            <a class="btn btn-secondary" href="gasolina.html">Regresar</a>
+          </div>
+        </header>
+
+        <section class="panel panel-organic records-container-card hidden" id="panelVehiculo">
+          <h2 id="tituloFormVehiculo">Nuevo vehículo</h2>
+          <form id="formVehiculo" class="form-grid" autocomplete="off">
+            <label class="field col-2"><span class="field-label">Número de serie</span><input class="field-input" id="numeroSerie" required></label>
+            <label class="field col-2"><span class="field-label">Placas</span><input class="field-input" id="placas"></label>
+            <label class="field col-2"><span class="field-label">Marca</span><input class="field-input" id="marca"></label>
+            <label class="field col-2"><span class="field-label">Modelo</span><input class="field-input" id="modelo"></label>
+            <label class="field"><span class="field-label">Año</span><input class="field-input" id="anio" type="number" min="1950" max="2100"></label>
+            <label class="field"><span class="field-label">Núm. de resguardo</span><input class="field-input" id="numResguardo"></label>
+            <label class="field col-2"><span class="field-label">Estado</span>
+              <select class="field-select" id="estado"><option value="Activo">Activo</option><option value="Inactivo">Inactivo</option></select>
+            </label>
+            <label class="field col-2"><span class="field-label">Responsable del bien</span><input class="field-input" id="responsableBien"></label>
+            <label class="field col-2"><span class="field-label">Descripción</span><input class="field-input" id="descripcion"></label>
+            <div class="col-4 form-actions">
+              <button type="submit" class="btn btn-primary">Guardar</button>
+              <button type="button" class="btn btn-secondary" id="btnCancelarVehiculo">Cancelar</button>
+              <button type="button" class="btn btn-danger hidden" id="btnDesactivarVehiculo">Desactivar</button>
+              <button type="button" class="btn btn-danger hidden" id="btnAdminDelete">Eliminar completamente</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel panel-organic records-container-card">
+          <div class="toolbar">
+            <div class="search-pill-wrap">
+              <span class="search-ico" aria-hidden="true">❀</span>
+              <input class="toolbar-input" id="buscarVehiculo" type="search" placeholder="Buscar por placa, serie o responsable">
+            </div>
+            <select class="toolbar-select" id="filtroEstado">
+              <option value="Activo">Activos</option>
+              <option value="Inactivo">Inactivos</option>
+              <option value="">Todos</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-bloom" id="btnNuevoVehiculo">Nuevo vehículo</button>
+          </div>
+          <p class="fuel-note"><span id="lblTotalVehiculos">0</span> vehículos en la consulta.</p>
+          <div class="table-wrap">
+            <table class="records-table">
+              <thead>
+                <tr>
+                  <th>Placas</th><th>Núm. de serie</th><th>Marca</th><th>Modelo</th><th>Resguardo</th><th>Responsable</th><th>Estado</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="tablaVehiculos"></tbody>
+            </table>
+          </div>
+          <div class="table-pagination" id="tablePagination"></div>
+        </section>
+
+        <div id="modalDetalleVehiculo" class="modal-overlay hidden" role="dialog" aria-modal="true">
+          <div class="modal-card">
+            <h2>Detalle del vehículo</h2>
+            <div id="detalleVehiculoCuerpo"></div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" id="btnCerrarDetalleVehiculo">Cerrar</button>
+              <button type="button" class="btn btn-primary" id="btnEditarDesdeDetalle">Editar</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="vehiculos.js"></script>
+  </body>
+</html>

@@ -9,8 +9,11 @@ import { normalizarTexto } from './ui.js';
 
 const DB_NAME = 'sqlite:parques_jardines.db';
 const IDB_NAME = 'parques_jardines_idb';
-const IDB_VERSION = 1;
-const IDB_STORES = ['podas', 'pipas', 'localidades'];
+const IDB_VERSION = 3;
+const IDB_STORES = [
+  'podas', 'pipas', 'localidades', 'personal', 'gasolina', 'adquisiciones',
+  'vehiculos', 'bitacoras_gasolina', 'periodos_combustible', 'movimientos_combustible',
+];
 
 const ESTATUS = ['Pendiente', 'Programado', 'Realizado'];
 
@@ -149,6 +152,97 @@ async function crearTablas() {
       tipo TEXT NOT NULL,
       created_at TEXT,
       updated_at TEXT
+    );`,
+    `CREATE TABLE IF NOT EXISTS personal (
+      id TEXT PRIMARY KEY,
+      nombres TEXT,
+      apellido1 TEXT,
+      apellido2 TEXT,
+      cargo TEXT,
+      numero_trabajador TEXT,
+      numero_checador TEXT,
+      estatus TEXT NOT NULL,
+      created_at TEXT,
+      updated_at TEXT
+    );`,
+    `CREATE TABLE IF NOT EXISTS gasolina (
+      id TEXT PRIMARY KEY,
+      fecha TEXT NOT NULL,
+      numero_ticket TEXT,
+      vehiculo TEXT NOT NULL,
+      comision TEXT,
+      litros REAL NOT NULL,
+      importe REAL NOT NULL,
+      km_anterior TEXT,
+      km_actual TEXT,
+      observaciones TEXT,
+      created_at TEXT,
+      updated_at TEXT
+    );`,
+    `CREATE TABLE IF NOT EXISTS adquisiciones (
+      id TEXT PRIMARY KEY,
+      fecha TEXT NOT NULL,
+      proveedor TEXT,
+      descripcion TEXT NOT NULL,
+      cantidad REAL NOT NULL,
+      unidad TEXT,
+      precio_unitario REAL,
+      importe REAL,
+      estatus TEXT NOT NULL,
+      observaciones TEXT,
+      created_at TEXT,
+      updated_at TEXT
+    );`,
+    `CREATE TABLE IF NOT EXISTS vehiculos (
+      id TEXT PRIMARY KEY,
+      numero_serie TEXT NOT NULL,
+      placas TEXT,
+      marca TEXT,
+      modelo TEXT,
+      anio INTEGER,
+      descripcion TEXT,
+      num_resguardo TEXT,
+      responsable_bien TEXT,
+      estado TEXT NOT NULL DEFAULT 'Activo',
+      created_at TEXT,
+      updated_at TEXT
+    );`,
+    `CREATE TABLE IF NOT EXISTS bitacoras_gasolina (
+      id TEXT PRIMARY KEY,
+      fecha_ticket TEXT,
+      numero_ticket TEXT,
+      lugar_comision TEXT,
+      litros REAL,
+      importe INTEGER,
+      km_anterior INTEGER,
+      km_actual INTEGER,
+      nivel_antes_cargar TEXT,
+      nivel_despues_carga TEXT,
+      vehiculo_id TEXT NOT NULL,
+      observaciones TEXT,
+      created_at TEXT,
+      updated_at TEXT
+    );`,
+    `CREATE TABLE IF NOT EXISTS periodos_combustible (
+      id TEXT PRIMARY KEY,
+      fecha_inicio TEXT NOT NULL,
+      fecha_fin TEXT NOT NULL,
+      vehiculo_inicial_id TEXT NOT NULL,
+      presupuesto_inicial INTEGER NOT NULL DEFAULT 450000,
+      sobrante INTEGER,
+      estado TEXT NOT NULL,
+      created_at TEXT,
+      closed_at TEXT
+    );`,
+    `CREATE TABLE IF NOT EXISTS movimientos_combustible (
+      id TEXT PRIMARY KEY,
+      periodo_id TEXT NOT NULL,
+      vehiculo_origen_id TEXT NOT NULL,
+      vehiculo_destino_id TEXT NOT NULL,
+      importe INTEGER NOT NULL,
+      fecha_movimiento TEXT NOT NULL,
+      observaciones TEXT,
+      created_at TEXT
     );`,
   ];
   for (const query of sentencias) {
@@ -341,6 +435,179 @@ export function getAllPipas() {
 
 export function deletePipa(id) {
   return borrar('pipas', id);
+}
+
+function idRegistro(data) {
+  return data.id && String(data.id).includes('-') ? data.id : generateUUID();
+}
+
+function sello(data) {
+  return {
+    created_at: data.created_at || new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function numeroPositivo(value) {
+  const n = Number(String(value ?? '').replace(',', '.'));
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+const ESTATUS_PERSONAL = ['Activo', 'Inactivo'];
+const ESTATUS_COMPRA = ['Pendiente', 'Solicitado', 'Recibido'];
+
+function normalizarLista(value, lista, defecto) {
+  const texto = String(value || '').trim().toLowerCase();
+  return lista.find((item) => item.toLowerCase() === texto) || defecto;
+}
+
+function personalRecord(data, id) {
+  return {
+    id,
+    nombres: normalizarTexto(data.nombres, true),
+    apellido1: normalizarTexto(data.apellido1, true),
+    apellido2: normalizarTexto(data.apellido2, true),
+    cargo: normalizarTexto(data.cargo, true),
+    numero_trabajador: normalizarTexto(data.numero_trabajador ?? data.numeroTrabajador, true),
+    numero_checador: normalizarTexto(data.numero_checador ?? data.numeroChecador, true),
+    estatus: normalizarLista(data.estatus, ESTATUS_PERSONAL, 'Activo'),
+    ...sello(data),
+  };
+}
+
+export async function savePersonal(data) {
+  const record = personalRecord(data, idRegistro(data));
+  return guardar(
+    'personal',
+    record,
+    `INSERT OR REPLACE INTO personal (
+      id, nombres, apellido1, apellido2, cargo, numero_trabajador, numero_checador, estatus, created_at, updated_at
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10);`,
+    [
+      record.id, record.nombres, record.apellido1, record.apellido2, record.cargo,
+      record.numero_trabajador, record.numero_checador, record.estatus, record.created_at, record.updated_at,
+    ]
+  );
+}
+
+export function getAllPersonal() {
+  return listar('personal', (rows) => rows.slice().sort((a, b) => {
+    const ea = a.estatus === 'Activo' ? 0 : 1;
+    const eb = b.estatus === 'Activo' ? 0 : 1;
+    if (ea !== eb) return ea - eb;
+    return nombrePersonal(a).localeCompare(nombrePersonal(b), 'es');
+  }));
+}
+
+export function deletePersonal(id) {
+  return borrar('personal', id);
+}
+
+export function nombrePersonal(row) {
+  return [row?.nombres, row?.apellido1, row?.apellido2].filter(Boolean).join(' ').trim();
+}
+
+function gasolinaRecord(data, id) {
+  return {
+    id,
+    fecha: String(data.fecha || '').trim(),
+    numero_ticket: normalizarTexto(data.numero_ticket ?? data.numeroTicket, true),
+    vehiculo: normalizarTexto(data.vehiculo, true),
+    comision: normalizarTexto(data.comision, true),
+    litros: numeroPositivo(data.litros),
+    importe: numeroPositivo(data.importe),
+    km_anterior: normalizarTexto(data.km_anterior ?? data.kmAnterior, true),
+    km_actual: normalizarTexto(data.km_actual ?? data.kmActual, true),
+    observaciones: normalizarTexto(data.observaciones, true),
+    ...sello(data),
+  };
+}
+
+export async function saveGasolina(data) {
+  const record = gasolinaRecord(data, idRegistro(data));
+  return guardar(
+    'gasolina',
+    record,
+    `INSERT OR REPLACE INTO gasolina (
+      id, fecha, numero_ticket, vehiculo, comision, litros, importe, km_anterior, km_actual, observaciones, created_at, updated_at
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12);`,
+    [
+      record.id, record.fecha, record.numero_ticket, record.vehiculo, record.comision,
+      record.litros, record.importe, record.km_anterior, record.km_actual, record.observaciones,
+      record.created_at, record.updated_at,
+    ]
+  );
+}
+
+export function getAllGasolina() {
+  return listar('gasolina', (rows) => rows.slice().sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || ''))));
+}
+
+export function deleteGasolina(id) {
+  return borrar('gasolina', id);
+}
+
+function compraRecord(data, id) {
+  const cantidad = numeroPositivo(data.cantidad);
+  const precio = numeroPositivo(data.precio_unitario ?? data.precioUnitario);
+  return {
+    id,
+    fecha: String(data.fecha || '').trim(),
+    proveedor: normalizarTexto(data.proveedor, true),
+    descripcion: normalizarTexto(data.descripcion, true),
+    cantidad,
+    unidad: normalizarTexto(data.unidad, true),
+    precio_unitario: precio,
+    importe: Math.round(cantidad * precio * 100) / 100,
+    estatus: normalizarLista(data.estatus, ESTATUS_COMPRA, 'Pendiente'),
+    observaciones: normalizarTexto(data.observaciones, true),
+    ...sello(data),
+  };
+}
+
+export async function saveAdquisicion(data) {
+  const record = compraRecord(data, idRegistro(data));
+  return guardar(
+    'adquisiciones',
+    record,
+    `INSERT OR REPLACE INTO adquisiciones (
+      id, fecha, proveedor, descripcion, cantidad, unidad, precio_unitario, importe, estatus, observaciones, created_at, updated_at
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12);`,
+    [
+      record.id, record.fecha, record.proveedor, record.descripcion, record.cantidad, record.unidad,
+      record.precio_unitario, record.importe, record.estatus, record.observaciones, record.created_at, record.updated_at,
+    ]
+  );
+}
+
+export function getAllAdquisiciones() {
+  const rango = { Pendiente: 0, Solicitado: 1, Recibido: 2 };
+  return listar('adquisiciones', (rows) => rows.slice().sort((a, b) => {
+    const ea = rango[a.estatus] ?? 9;
+    const eb = rango[b.estatus] ?? 9;
+    if (ea !== eb) return ea - eb;
+    return String(b.fecha || '').localeCompare(String(a.fecha || ''));
+  }));
+}
+
+export function deleteAdquisicion(id) {
+  return borrar('adquisiciones', id);
+}
+
+export function usarSqlite() {
+  return sqliteListo ? sqlite : null;
+}
+
+export function idbGuardar(tabla, record) {
+  return idbPut(tabla, record);
+}
+
+export function idbTodos(tabla) {
+  return idbGetAll(tabla);
+}
+
+export function idbQuitar(tabla, id) {
+  return idbDelete(tabla, id);
 }
 
 async function localidadesPropias() {

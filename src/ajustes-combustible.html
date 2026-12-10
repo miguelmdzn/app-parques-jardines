@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AJUSTES DE COMBUSTIBLE · PARQUES Y JARDINES</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="ambient.js" defer></script>
+  </head>
+  <body class="theme-gasolina">
+    <div id="toast" class="toast hidden" role="status">
+      <span class="toast-icon" aria-hidden="true">💧</span>
+      <span id="toastMessage"></span>
+      <button type="button" id="toastClose" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="app-shell">
+      <div id="appSidebarMount"></div>
+      <script src="sidebar.js"></script>
+      <main class="app-main app-container">
+        <header class="page-head page-head-bar hero-organic hero-water">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> Combustible</p>
+            <h1>Ajustes de combustible</h1>
+            <p class="lede">Presupuesto semanal de $4,500.00 y transferencias entre vehículos. Los tickets de las bitácoras no descuentan este presupuesto.</p>
+          </div>
+          <div class="page-actions">
+            <a class="btn btn-secondary" href="gasolina.html">Regresar</a>
+          </div>
+        </header>
+
+        <section class="panel panel-organic" id="panelAbrir">
+          <h2>Abrir semana</h2>
+          <p class="fuel-note">El periodo inicia con $4,500.00 en el vehículo que elijas. El sobrante de una semana cerrada no se suma a la siguiente.</p>
+          <form id="formAbrir" class="form-grid" autocomplete="off">
+            <label class="field"><span class="field-label">Fecha inicial</span><input class="field-input" id="fechaInicio" type="date" required></label>
+            <label class="field"><span class="field-label">Fecha final</span><input class="field-input" id="fechaFin" type="date" required></label>
+            <label class="field col-2"><span class="field-label">Vehículo que recibe los $4,500.00</span><select class="field-select" id="vehiculoInicialSelect" required></select></label>
+            <div class="col-4 form-actions"><button type="submit" class="btn btn-primary">Abrir periodo</button></div>
+          </form>
+        </section>
+
+        <section class="panel panel-organic hidden" id="panelPeriodo">
+          <div class="panel-head">
+            <div>
+              <h2 id="tituloPeriodo">Semana</h2>
+              <p class="fuel-note">Estado: <strong id="estadoPeriodo"></strong> · Presupuesto: <strong id="presupuestoPeriodo"></strong> · Vehículo inicial: <strong id="vehiculoInicial"></strong></p>
+              <p class="fuel-note"><span id="lblSobrante">Dinero en los vehículos</span>: <strong id="sobrantePeriodo"></strong></p>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="btn btn-secondary" id="btnPdfAjuste">Generar PDF</button>
+              <button type="button" class="btn btn-danger" id="btnCerrarPeriodo">Cerrar semana</button>
+              <button type="button" class="btn btn-danger hidden" id="btnAdminDeletePeriodo">Eliminar completamente</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="records-table">
+              <thead><tr><th>Placa</th><th>Marca</th><th>Saldo disponible</th></tr></thead>
+              <tbody id="tablaSaldos"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel panel-organic hidden" id="panelTransferencia">
+          <h2>Transferir</h2>
+          <p class="fuel-note">Disponible en el origen: <strong id="disponibleOrigen">$0.00</strong></p>
+          <form id="formTransferencia" class="form-grid" autocomplete="off">
+            <label class="field col-2"><span class="field-label">Vehículo origen</span><select class="field-select" id="origenTransferencia" required></select></label>
+            <label class="field col-2"><span class="field-label">Vehículo destino</span><select class="field-select" id="destinoTransferencia" required></select></label>
+            <label class="field"><span class="field-label">Importe</span><input class="field-input" id="importeTransferencia" inputmode="decimal" required></label>
+            <label class="field"><span class="field-label">Fecha</span><input class="field-input" id="fechaMovimiento" type="date" required></label>
+            <label class="field col-2"><span class="field-label">Observaciones</span><input class="field-input" id="obsTransferencia"></label>
+            <div class="col-4 form-actions"><button type="submit" class="btn btn-primary">Registrar transferencia</button></div>
+          </form>
+        </section>
+
+        <section class="panel panel-organic hidden" id="panelMovimientos">
+          <h2>Transferencias</h2>
+          <div class="table-wrap">
+            <table class="records-table">
+              <thead><tr><th>Fecha</th><th>Origen</th><th>Destino</th><th>Importe</th><th>Observaciones</th><th></th></tr></thead>
+              <tbody id="tablaMovimientos"></tbody>
+            </table>
+          </div>
+          <form id="formEditarMovimiento" autocomplete="off">
+            <div id="panelEditarMovimiento" class="form-grid hidden">
+              <h2 class="col-4">Editar transferencia</h2>
+              <label class="field col-2"><span class="field-label">Vehículo origen</span><select class="field-select" id="editOrigen" required></select></label>
+              <label class="field col-2"><span class="field-label">Vehículo destino</span><select class="field-select" id="editDestino" required></select></label>
+              <label class="field"><span class="field-label">Importe</span><input class="field-input" id="editImporte" inputmode="decimal" required></label>
+              <label class="field"><span class="field-label">Fecha</span><input class="field-input" id="editFecha" type="date" required></label>
+              <label class="field col-2"><span class="field-label">Observaciones</span><input class="field-input" id="editObs"></label>
+              <div class="col-4 form-actions">
+                <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                <button type="button" class="btn btn-secondary" id="btnCancelarEdicionMovimiento">Cancelar</button>
+                <button type="button" class="btn btn-danger hidden" id="btnAdminDeleteMovimiento">Eliminar completamente</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel panel-organic">
+          <h2>Periodos</h2>
+          <div class="table-wrap">
+            <table class="records-table">
+              <thead><tr><th>Semana</th><th>Vehículo inicial</th><th>Estado</th><th>Sobrante</th><th></th></tr></thead>
+              <tbody id="tablaPeriodos"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div id="modalDetalleMovimiento" class="modal-overlay hidden" role="dialog" aria-modal="true">
+          <div class="modal-card">
+            <h2>Detalle de la transferencia</h2>
+            <div id="detalleMovimientoCuerpo"></div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" id="btnCerrarDetalleMovimiento">Cerrar</button>
+              <button type="button" class="btn btn-primary" id="btnEditarDesdeDetalleMovimiento">Editar</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="ajustes-combustible.js"></script>
+  </body>
+</html>
