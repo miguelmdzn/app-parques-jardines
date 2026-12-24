@@ -1,17 +1,20 @@
 import { bindCambioVista, montarCalendario } from './agenda-calendario.js';
 import { initDatabase, getAllPodas, savePoda, deletePoda } from './db.js';
+import { comprimirFoto, evidenciaCompleta, imprimirEvidencias } from './podas-evidencia.js';
 import { $, actualizarResumenEstatus, bindResumenRapido, bindToast, botonesFila, claseEstatus, esc, escTexto, fmtFecha, leerParametros, normalizarTexto, paginaVigente, showToast, soltarToast, todayISO, vigilarTexto } from './ui.js';
 
 let registros = [];
 let editando = null;
 let soloLectura = false;
 let calendario = { refrescar() {} };
+let atencionPendiente = null;
+let fotosAtencion = [null, null];
 
-const CAMPOS_PODA = ['nombre', 'telefono', 'permiso', 'direccion', 'tipoLocalidad', 'colonia', 'tipoServicio', 'cantidad', 'fechaRecepcion', 'estatus', 'fechaProgramada', 'observaciones'];
+const CAMPOS_PODA = ['nombre', 'telefono', 'permiso', 'direccion', 'tipoLocalidad', 'colonia', 'tipoServicio', 'cantidad', 'fechaRecepcion', 'estatus', 'tipoSolicitud', 'fechaProgramada', 'observaciones'];
 
 function coincide(row, texto) {
   if (!texto) return true;
-  const bolsa = [row.nombre_solicitante, row.telefono, row.direccion, row.tipo_localidad, row.colonia_comunidad, row.tipo_servicio, row.numero_permiso, row.observaciones]
+  const bolsa = [row.nombre_solicitante, row.telefono, row.direccion, row.tipo_localidad, row.colonia_comunidad, row.tipo_servicio, row.tipo_solicitud, row.numero_permiso, row.observaciones]
     .join(' ')
     .toLowerCase();
   return bolsa.includes(texto);
@@ -20,12 +23,13 @@ function coincide(row, texto) {
 function pintar() {
   const texto = $('buscar').value.trim().toLowerCase();
   const estatus = $('filtroEstatus').value;
+  const tipo = $('filtroTipo').value;
   actualizarResumenEstatus(registros);
-  const visibles = registros.filter((row) => (!estatus || row.estatus === estatus) && coincide(row, texto));
+  const visibles = registros.filter((row) => (!estatus || row.estatus === estatus) && (!tipo || tipoSolicitud(row) === tipo) && coincide(row, texto));
   $('total').textContent = String(visibles.length);
   const tabla = $('tabla');
   if (!visibles.length) {
-    tabla.innerHTML = '<tr><td colspan="11" class="empty">No hay solicitudes con ese filtro.</td></tr>';
+    tabla.innerHTML = '<tr><td colspan="12" class="empty">No hay solicitudes con ese filtro.</td></tr>';
     return;
   }
   tabla.innerHTML = visibles.map((row) => `
@@ -39,6 +43,7 @@ function pintar() {
       <td>${row.numero_permiso ? escTexto(row.numero_permiso) : 'SIN PERMISO'}</td>
       <td>${fmtFecha(row.fecha_recepcion)}</td>
       <td>${fmtFecha(row.fecha_programada)}</td>
+      <td>${escTexto(tipoSolicitud(row))}</td>
       <td>
         <select class="estatus-select ${claseEstatus(row.estatus)}" data-estatus="${esc(row.id)}" aria-label="Estatus de ${escTexto(row.nombre_solicitante)}">
           ${['Pendiente', 'Programado', 'Realizado'].map((op) => `<option value="${op}" ${op === row.estatus ? 'selected' : ''}>${op.toUpperCase()}</option>`).join('')}
@@ -70,7 +75,12 @@ function filaDatos() {
     fecha_recepcion: $('fechaRecepcion').value,
     fecha_programada: $('fechaProgramada').value,
     estatus: $('estatus').value,
+    tipo_solicitud: $('tipoSolicitud').value,
     observaciones: $('observaciones').value,
+    turno_atencion: editando?.turno_atencion || '',
+    fecha_atencion: editando?.fecha_atencion || '',
+    foto1: editando?.foto1 || '',
+    foto2: editando?.foto2 || '',
   };
 }
 
@@ -119,6 +129,8 @@ function aplicarLectura(activo) {
     $(id).disabled = activo;
   });
   $('btnEditarDetalle').classList.toggle('hidden', !activo);
+  const puedeImprimir = Boolean(editando && editando.estatus === 'Realizado' && evidenciaCompleta(editando));
+  $('btnImprimirDetalle').classList.toggle('hidden', !puedeImprimir);
   if (activo) $('formTitle').textContent = 'Detalle de la solicitud';
 }
 
@@ -146,6 +158,10 @@ function sincronizarEstatusConFecha() {
   if ($('estatus').value === 'Programado') $('estatus').value = 'Pendiente';
 }
 
+function tipoSolicitud(row) {
+  return row?.tipo_solicitud === 'Bienestar' ? 'Bienestar' : 'Normal';
+}
+
 function cantidadVisible(row) {
   const cantidad = parseInt(row.cantidad_arboles, 10);
   if (row.tipo_servicio === 'Desbroce' && (!Number.isFinite(cantidad) || cantidad < 1)) return '—';
@@ -159,6 +175,7 @@ function limpiar() {
   $('cantidad').value = '1';
   $('fechaRecepcion').value = todayISO();
   $('estatus').value = 'Pendiente';
+  $('tipoSolicitud').value = 'Normal';
   $('tipoLocalidad').value = 'Valle de Santiago';
   $('tipoServicio').value = 'Poda';
   actualizarLugar();
@@ -184,6 +201,7 @@ function llenar(row) {
   $('fechaRecepcion').value = row.fecha_recepcion || todayISO();
   $('fechaProgramada').value = row.fecha_programada || '';
   $('estatus').value = row.estatus || 'Pendiente';
+  $('tipoSolicitud').value = tipoSolicitud(row);
   $('observaciones').value = normalizarTexto(row.observaciones, true);
   modoEdicion(true);
 }
@@ -216,6 +234,66 @@ function limpiarEnlace() {
   history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
+function datosAtencionBase(row) {
+  return {
+    ...row,
+    direccion: row.direccion || '',
+    tipo_localidad: row.tipo_localidad === 'Localidad' ? 'Localidad' : 'Valle de Santiago',
+    tipo_servicio: row.tipo_servicio || 'Poda',
+    numero_permiso: row.numero_permiso || '',
+    colonia_comunidad: row.colonia_comunidad || '',
+    tipo_solicitud: tipoSolicitud(row),
+  };
+}
+
+function dibujarFotosAtencion() {
+  const caja = $('dropsAtencion');
+  if (!caja) return;
+  const titulos = ['Foto 1 (antes o al llegar)', 'Foto 2 (trabajo realizado)'];
+  caja.innerHTML = [0, 1].map((i) => `
+    <div class="drop-zone" data-i="${i}" tabindex="0">
+      <input type="file" accept="image/*" class="drop-file-input">
+      ${fotosAtencion[i]
+        ? `<img src="${fotosAtencion[i]}" alt="Foto ${i + 1}" class="drop-img-preview">
+           <button type="button" class="btn-remove-photo" data-x="${i}">Quitar</button>`
+        : `<span class="drop-title">${titulos[i]}</span>
+           <span class="drop-hint">Haz clic o arrastra la imagen</span>`}
+    </div>
+  `).join('');
+}
+
+async function ponerFoto(archivo, indice) {
+  const foto = await comprimirFoto(archivo);
+  if (!foto) {
+    showToast('error', 'No se pudo leer esa imagen.');
+    return;
+  }
+  fotosAtencion[indice] = foto;
+  dibujarFotosAtencion();
+}
+
+function abrirAtencion(row, datosGuardar = null) {
+  atencionPendiente = { row: datosAtencionBase(row), datosGuardar };
+  fotosAtencion = [row.foto1 || null, row.foto2 || null];
+  $('turnoAtencion').value = row.turno_atencion || '';
+  $('fechaAtencion').value = row.fecha_atencion || todayISO();
+  $('atencionDomicilio').value = normalizarTexto(row.direccion, true);
+  $('atencionTipoLocalidad').value = row.tipo_localidad === 'Localidad' ? 'LOCALIDAD' : 'VALLE DE SANTIAGO';
+  $('atencionTipoServicio').value = String(row.tipo_servicio || 'Poda').toUpperCase();
+  $('atencionPermiso').value = row.numero_permiso ? normalizarTexto(row.numero_permiso, true) : 'SIN PERMISO';
+  $('atencionColonia').value = normalizarTexto(row.colonia_comunidad, true);
+  $('atencionTipo').value = tipoSolicitud(row).toUpperCase();
+  dibujarFotosAtencion();
+  const modal = $('modalAtencion');
+  if (!modal.open) modal.showModal();
+  $('turnoAtencion').focus();
+}
+
+function cerrarAtencion() {
+  const modal = $('modalAtencion');
+  if (modal?.open) modal.close();
+}
+
 async function cambiarEstatus(id, estatus) {
   const row = registros.find((item) => item.id === id);
   if (!row || row.estatus === estatus) return;
@@ -223,11 +301,13 @@ async function cambiarEstatus(id, estatus) {
     abrir(row, true);
     return;
   }
-  const fecha = estatus === 'Realizado' && !row.fecha_programada ? todayISO() : row.fecha_programada;
-  await savePoda({ ...row, estatus, fecha_programada: fecha });
-  showToast('ok', estatus === 'Realizado' && !row.fecha_programada
-    ? 'Se marcó como realizada y se anotó la fecha de hoy.'
-    : 'Estatus actualizado.');
+  if (estatus === 'Realizado') {
+    abrirAtencion(row);
+    pintar();
+    return;
+  }
+  await savePoda({ ...row, estatus });
+  showToast('ok', 'Estatus actualizado.');
   await recargar();
 }
 
@@ -247,6 +327,7 @@ export async function iniciar() {
   vigilarTexto($('buscar'));
   $('buscar').addEventListener('input', pintar);
   $('filtroEstatus').addEventListener('change', pintar);
+  $('filtroTipo').addEventListener('change', pintar);
   bindResumenRapido(pintar);
   calendario = montarCalendario({
     tipo: 'poda',
@@ -263,6 +344,21 @@ export async function iniciar() {
   const vista = bindCambioVista();
   if (filtro) vista.mostrarRegistros();
   $('btnNueva').addEventListener('click', () => abrir(null));
+  $('btnImprimirEvidencias')?.addEventListener('click', async () => {
+    try {
+      await imprimirEvidencias(registros);
+    } catch (err) {
+      showToast('error', err?.message || 'No se pudieron imprimir las evidencias.');
+    }
+  });
+  $('btnImprimirDetalle')?.addEventListener('click', async () => {
+    if (!editando) return;
+    try {
+      await imprimirEvidencias([editando]);
+    } catch (err) {
+      showToast('error', err?.message || 'No se pudo imprimir la evidencia.');
+    }
+  });
   $('btnEditarDetalle').addEventListener('click', () => {
     aplicarLectura(false);
     modoEdicion(true);
@@ -283,6 +379,12 @@ export async function iniciar() {
     if (soloLectura) return;
     const datos = filaDatos();
     if (!exigirFecha(datos)) return;
+    if (datos.estatus === 'Realizado' && !evidenciaCompleta({ ...editando, ...datos })) {
+      const pendiente = { ...editando, ...datos };
+      cerrar();
+      abrirAtencion(pendiente, datos);
+      return;
+    }
     $('btnGuardar').disabled = true;
     try {
       await savePoda(datos);
@@ -294,6 +396,105 @@ export async function iniciar() {
       showToast('error', 'No se pudo guardar la solicitud.');
     } finally {
       $('btnGuardar').disabled = false;
+    }
+  });
+
+  $('btnCerrarAtencion')?.addEventListener('click', cerrarAtencion);
+  $('btnCancelarAtencion')?.addEventListener('click', cerrarAtencion);
+  $('modalAtencion')?.addEventListener('cancel', (event) => event.preventDefault());
+  $('modalAtencion')?.addEventListener('close', () => {
+    soltarToast();
+    atencionPendiente = null;
+    fotosAtencion = [null, null];
+    pintar();
+  });
+  $('dropsAtencion')?.addEventListener('click', (event) => {
+    const quitar = event.target.closest('[data-x]');
+    if (quitar) {
+      event.preventDefault();
+      event.stopPropagation();
+      fotosAtencion[Number(quitar.dataset.x)] = null;
+      dibujarFotosAtencion();
+      return;
+    }
+    const zona = event.target.closest('.drop-zone');
+    if (!zona) return;
+    zona.querySelector('.drop-file-input')?.click();
+  });
+  $('dropsAtencion')?.addEventListener('change', async (event) => {
+    const input = event.target.closest('.drop-file-input');
+    const zona = event.target.closest('.drop-zone');
+    if (!input?.files?.[0] || !zona) return;
+    await ponerFoto(input.files[0], Number(zona.dataset.i));
+  });
+  $('dropsAtencion')?.addEventListener('dragover', (event) => {
+    const zona = event.target.closest('.drop-zone');
+    if (!zona) return;
+    event.preventDefault();
+    zona.classList.add('over');
+  });
+  $('dropsAtencion')?.addEventListener('dragleave', (event) => {
+    event.target.closest('.drop-zone')?.classList.remove('over');
+  });
+  $('dropsAtencion')?.addEventListener('drop', async (event) => {
+    const zona = event.target.closest('.drop-zone');
+    if (!zona) return;
+    event.preventDefault();
+    zona.classList.remove('over');
+    const archivo = event.dataTransfer?.files?.[0];
+    if (archivo) await ponerFoto(archivo, Number(zona.dataset.i));
+  });
+  $('modalAtencion')?.addEventListener('paste', async (event) => {
+    const archivo = [...(event.clipboardData?.items || [])]
+      .find((item) => String(item.type || '').startsWith('image/'))
+      ?.getAsFile();
+    if (!archivo) return;
+    event.preventDefault();
+    const libre = fotosAtencion[0] ? (fotosAtencion[1] ? 0 : 1) : 0;
+    await ponerFoto(archivo, libre);
+  });
+  $('formAtencion')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!atencionPendiente) return;
+    const turno = $('turnoAtencion').value;
+    const fecha = $('fechaAtencion').value;
+    if (!turno) {
+      showToast('error', 'Indica el turno que se atendió.');
+      $('turnoAtencion').focus();
+      return;
+    }
+    if (!fecha) {
+      showToast('error', 'Indica la fecha en que se atendió.');
+      $('fechaAtencion').focus();
+      return;
+    }
+    if (!fotosAtencion[0] || !fotosAtencion[1]) {
+      showToast('error', 'Agrega las dos fotos de evidencia.');
+      return;
+    }
+    const base = atencionPendiente.datosGuardar || atencionPendiente.row;
+    const fechaProgramada = base.fecha_programada || fecha;
+    $('btnGuardarAtencion').disabled = true;
+    try {
+      await savePoda({
+        ...atencionPendiente.row,
+        ...base,
+        estatus: 'Realizado',
+        fecha_programada: fechaProgramada,
+        turno_atencion: turno,
+        fecha_atencion: fecha,
+        foto1: fotosAtencion[0],
+        foto2: fotosAtencion[1],
+      });
+      cerrarAtencion();
+      if ($('modalPoda')?.open) cerrar();
+      showToast('ok', 'La poda quedó como realizada, con su evidencia.');
+      await recargar();
+    } catch (err) {
+      console.error(err);
+      showToast('error', 'No se pudo guardar la atención.');
+    } finally {
+      $('btnGuardarAtencion').disabled = false;
     }
   });
 

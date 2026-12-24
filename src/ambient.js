@@ -137,6 +137,7 @@
       'bitacoras-combustible.html': 'navGasolina',
       'ajustes-combustible.html': 'navGasolina',
       'adquisiciones.html': 'navAdquisiciones',
+      'requisicion.html': 'navAdquisiciones',
       'index.html': 'navPodas',
     }[archivo] || 'navPodas';
     document.querySelectorAll('.sidebar-link').forEach((link) => {
@@ -167,7 +168,7 @@
   function esSeccion(url) {
     if (url.origin !== location.origin) return false;
     const archivo = (url.pathname.split('/').pop() || '').toLowerCase();
-    return ['podas.html', 'agua.html', 'personal.html', 'gasolina.html', 'vehiculos.html', 'bitacoras-combustible.html', 'ajustes-combustible.html', 'adquisiciones.html', 'poda.html', 'pipa.html', 'index.html', ''].includes(archivo);
+    return ['podas.html', 'agua.html', 'personal.html', 'gasolina.html', 'vehiculos.html', 'bitacoras-combustible.html', 'ajustes-combustible.html', 'adquisiciones.html', 'requisicion.html', 'poda.html', 'pipa.html', 'index.html', ''].includes(archivo);
   }
 
   let visita = 0;
@@ -201,7 +202,7 @@
 
   function precargarSecciones() {
     const actual = (location.pathname.split('/').pop() || 'podas.html').toLowerCase();
-    ['podas.html', 'agua.html', 'personal.html', 'gasolina.html', 'vehiculos.html', 'bitacoras-combustible.html', 'ajustes-combustible.html', 'adquisiciones.html'].forEach((archivo) => {
+    ['podas.html', 'agua.html', 'personal.html', 'gasolina.html', 'vehiculos.html', 'bitacoras-combustible.html', 'ajustes-combustible.html', 'adquisiciones.html', 'requisicion.html'].forEach((archivo) => {
       if (archivo === actual || paginas.has(archivo)) return;
       const url = new URL(archivo, location.href);
       fetch(url.href).then((respuesta) => (respuesta.ok ? respuesta.text() : '')).then((html) => {

@@ -9,9 +9,9 @@ import { normalizarTexto } from './ui.js';
 
 const DB_NAME = 'sqlite:parques_jardines.db';
 const IDB_NAME = 'parques_jardines_idb';
-const IDB_VERSION = 3;
+const IDB_VERSION = 4;
 const IDB_STORES = [
-  'podas', 'pipas', 'localidades', 'personal', 'gasolina', 'adquisiciones',
+  'podas', 'pipas', 'localidades', 'personal', 'gasolina', 'adquisiciones', 'requisiciones',
   'vehiculos', 'bitacoras_gasolina', 'periodos_combustible', 'movimientos_combustible',
 ];
 
@@ -44,6 +44,10 @@ export function normalizarTipo(value) {
 
 function normalizarTipoPoda(value) {
   return String(value || '').trim() === 'Localidad' ? 'Localidad' : 'Valle de Santiago';
+}
+
+function normalizarTipoSolicitud(value) {
+  return String(value || '').trim().toLowerCase() === 'bienestar' ? 'Bienestar' : 'Normal';
 }
 
 function normalizarServicio(value) {
@@ -139,10 +143,15 @@ async function crearTablas() {
       tipo_localidad TEXT,
       colonia_comunidad TEXT,
       tipo_servicio TEXT,
+      tipo_solicitud TEXT,
       fecha_recepcion TEXT NOT NULL,
       fecha_programada TEXT,
       estatus TEXT NOT NULL,
       observaciones TEXT,
+      turno_atencion TEXT,
+      fecha_atencion TEXT,
+      foto1 TEXT,
+      foto2 TEXT,
       created_at TEXT,
       updated_at TEXT
     );`,
@@ -207,6 +216,32 @@ async function crearTablas() {
       created_at TEXT,
       updated_at TEXT
     );`,
+    `CREATE TABLE IF NOT EXISTS requisiciones (
+      id TEXT PRIMARY KEY,
+      proveedor TEXT,
+      direccion TEXT,
+      lugar TEXT,
+      aut_presupuestal TEXT,
+      no_partida TEXT,
+      no_prov TEXT,
+      fecha TEXT,
+      objetivo TEXT,
+      elaboro TEXT,
+      autorizo_dep TEXT,
+      autorizo_adq TEXT,
+      iva_tasa TEXT,
+      iva_manual TEXT,
+      total_manual TEXT,
+      dap INTEGER NOT NULL DEFAULT 0,
+      ret_isr REAL,
+      red_cedular REAL,
+      subtotal REAL,
+      iva REAL,
+      total REAL,
+      lineas_json TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT,
+      updated_at TEXT
+    );`,
     `CREATE TABLE IF NOT EXISTS vehiculos (
       id TEXT PRIMARY KEY,
       numero_serie TEXT NOT NULL,
@@ -266,8 +301,13 @@ async function crearTablas() {
     'ALTER TABLE podas ADD COLUMN tipo_localidad TEXT',
     'ALTER TABLE podas ADD COLUMN colonia_comunidad TEXT',
     'ALTER TABLE podas ADD COLUMN tipo_servicio TEXT',
+    'ALTER TABLE podas ADD COLUMN tipo_solicitud TEXT',
     'ALTER TABLE pipas ADD COLUMN pipa_utilizada TEXT',
     'ALTER TABLE pipas ADD COLUMN cantidad_viajes INTEGER',
+    'ALTER TABLE podas ADD COLUMN turno_atencion TEXT',
+    'ALTER TABLE podas ADD COLUMN fecha_atencion TEXT',
+    'ALTER TABLE podas ADD COLUMN foto1 TEXT',
+    'ALTER TABLE podas ADD COLUMN foto2 TEXT',
   ];
   for (const query of columnas) {
     try {
@@ -374,13 +414,25 @@ function podaRecord(data, id) {
     tipo_localidad: normalizarTipoPoda(data.tipo_localidad ?? data.tipoLocalidad),
     colonia_comunidad: normalizarTexto(data.colonia_comunidad ?? data.colonia, true),
     tipo_servicio: servicio,
+    tipo_solicitud: normalizarTipoSolicitud(data.tipo_solicitud ?? data.tipoSolicitud),
     fecha_recepcion: String(data.fecha_recepcion ?? data.fechaRecepcion ?? '').trim(),
     fecha_programada: String(data.fecha_programada ?? data.fechaProgramada ?? '').trim(),
     estatus: normalizarEstatus(data.estatus),
     observaciones: normalizarTexto(data.observaciones, true),
+    turno_atencion: normalizarTurno(data.turno_atencion ?? data.turnoAtencion),
+    fecha_atencion: String(data.fecha_atencion ?? data.fechaAtencion ?? '').trim(),
+    foto1: String(data.foto1 || '').trim(),
+    foto2: String(data.foto2 || '').trim(),
     created_at: data.created_at || new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
+}
+
+function normalizarTurno(value) {
+  const texto = String(value || '').trim().toLowerCase();
+  if (texto === 'vespertino') return 'Vespertino';
+  if (texto === 'matutino') return 'Matutino';
+  return '';
 }
 
 export async function savePoda(data) {
@@ -391,9 +443,10 @@ export async function savePoda(data) {
     record,
     `INSERT OR REPLACE INTO podas (
       id, numero_permiso, cantidad_arboles, nombre_solicitante, telefono, direccion,
-      tipo_localidad, colonia_comunidad, tipo_servicio,
-      fecha_recepcion, fecha_programada, estatus, observaciones, created_at, updated_at
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15);`,
+      tipo_localidad, colonia_comunidad, tipo_servicio, tipo_solicitud,
+      fecha_recepcion, fecha_programada, estatus, observaciones,
+      turno_atencion, fecha_atencion, foto1, foto2, created_at, updated_at
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20);`,
     [
       record.id,
       record.numero_permiso,
@@ -404,10 +457,15 @@ export async function savePoda(data) {
       record.tipo_localidad,
       record.colonia_comunidad,
       record.tipo_servicio,
+      record.tipo_solicitud,
       record.fecha_recepcion,
       record.fecha_programada,
       record.estatus,
       record.observaciones,
+      record.turno_atencion,
+      record.fecha_atencion,
+      record.foto1,
+      record.foto2,
       record.created_at,
       record.updated_at,
     ]
@@ -638,6 +696,101 @@ export function getAllAdquisiciones() {
 
 export function deleteAdquisicion(id) {
   return borrar('adquisiciones', id);
+}
+
+function textoRequi(valor) {
+  return String(valor ?? '').trim();
+}
+
+function numeroRequi(valor) {
+  const n = Number(valor);
+  return Number.isFinite(n) ? n : null;
+}
+
+function hidratarRequisicion(row) {
+  if (!row) return null;
+  let lineas = [];
+  try {
+    const parsed = typeof row.lineas === 'object' && Array.isArray(row.lineas)
+      ? row.lineas
+      : JSON.parse(row.lineas_json || row.lineasJson || '[]');
+    lineas = Array.isArray(parsed) ? parsed : [];
+  } catch {
+    lineas = [];
+  }
+  return {
+    ...row,
+    dap: Number(row.dap) === 1 || row.dap === true,
+    lineas,
+  };
+}
+
+function requisicionRecord(data, id) {
+  const lineas = Array.isArray(data.lineas) ? data.lineas : [];
+  return {
+    id,
+    proveedor: textoRequi(data.proveedor),
+    direccion: textoRequi(data.direccion),
+    lugar: textoRequi(data.lugar),
+    aut_presupuestal: textoRequi(data.aut_presupuestal || data.aut),
+    no_partida: textoRequi(data.no_partida || data.partida),
+    no_prov: textoRequi(data.no_prov || data.noProv),
+    fecha: textoRequi(data.fecha),
+    objetivo: textoRequi(data.objetivo),
+    elaboro: textoRequi(data.elaboro),
+    autorizo_dep: textoRequi(data.autorizo_dep || data.autorizoDep),
+    autorizo_adq: textoRequi(data.autorizo_adq || data.autorizoAdq),
+    iva_tasa: textoRequi(data.iva_tasa || data.ivaTasa) || '16',
+    iva_manual: textoRequi(data.iva_manual || data.ivaManual),
+    total_manual: textoRequi(data.total_manual || data.totalManual),
+    dap: data.dap ? 1 : 0,
+    ret_isr: numeroRequi(data.ret_isr ?? data.retIsr) ?? 0,
+    red_cedular: numeroRequi(data.red_cedular ?? data.redCedular) ?? 0,
+    subtotal: numeroRequi(data.subtotal),
+    iva: numeroRequi(data.iva),
+    total: numeroRequi(data.total),
+    lineas_json: JSON.stringify(lineas),
+    lineas,
+    ...sello(data),
+  };
+}
+
+export async function saveRequisicion(data) {
+  const record = requisicionRecord(data, idRegistro(data));
+  const guardado = await guardar(
+    'requisiciones',
+    record,
+    `INSERT OR REPLACE INTO requisiciones (
+      id, proveedor, direccion, lugar, aut_presupuestal, no_partida, no_prov, fecha,
+      objetivo, elaboro, autorizo_dep, autorizo_adq, iva_tasa, iva_manual, total_manual,
+      dap, ret_isr, red_cedular, subtotal, iva, total, lineas_json, created_at, updated_at
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24);`,
+    [
+      record.id, record.proveedor, record.direccion, record.lugar, record.aut_presupuestal,
+      record.no_partida, record.no_prov, record.fecha, record.objetivo, record.elaboro,
+      record.autorizo_dep, record.autorizo_adq, record.iva_tasa, record.iva_manual,
+      record.total_manual, record.dap, record.ret_isr, record.red_cedular, record.subtotal,
+      record.iva, record.total, record.lineas_json, record.created_at, record.updated_at,
+    ]
+  );
+  return hidratarRequisicion(guardado);
+}
+
+export function getAllRequisiciones() {
+  return listar('requisiciones', (rows) => rows
+    .map(hidratarRequisicion)
+    .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || ''))
+      || String(b.created_at || '').localeCompare(String(a.created_at || ''))));
+}
+
+export async function getRequisicionById(id) {
+  if (!id) return null;
+  const todas = await getAllRequisiciones();
+  return todas.find((fila) => fila.id === id) || null;
+}
+
+export function deleteRequisicion(id) {
+  return borrar('requisiciones', id);
 }
 
 export function usarSqlite() {

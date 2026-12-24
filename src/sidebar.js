@@ -11,6 +11,7 @@ const PAGINA_ACTIVA = {
   'bitacoras-combustible.html': 'navGasolina',
   'ajustes-combustible.html': 'navGasolina',
   'adquisiciones.html': 'navAdquisiciones',
+  'requisicion.html': 'navAdquisiciones',
 };
 
 const MENU = `

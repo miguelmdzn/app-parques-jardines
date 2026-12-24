@@ -88,6 +88,42 @@ export function vigilarTexto(input) {
   input.addEventListener('blur', () => aplicarTexto(input, true));
 }
 
+function normalizarSaltos(value, recortarFinal = false) {
+  const lineas = String(value ?? '')
+    .toUpperCase()
+    .split('\n')
+    .map((linea, indice) => {
+      let texto = linea.replace(/[ \t]{2,}/g, ' ');
+      if (indice === 0) texto = texto.replace(/^[ \t]+/, '');
+      if (recortarFinal) texto = texto.replace(/[ \t]+$/, '');
+      return texto;
+    });
+  const texto = lineas.join('\n');
+  return recortarFinal ? texto.replace(/\n+$/, '') : texto;
+}
+
+function aplicarSaltos(input, recortarFinal) {
+  const antes = input.value;
+  const inicio = input.selectionStart;
+  const fin = input.selectionEnd;
+  const siguiente = normalizarSaltos(antes, recortarFinal);
+  if (siguiente === antes) return;
+  input.value = siguiente;
+  if (inicio == null || document.activeElement !== input) return;
+  const nuevoInicio = normalizarSaltos(antes.slice(0, inicio)).length;
+  const nuevoFin = normalizarSaltos(antes.slice(0, fin ?? inicio)).length;
+  input.setSelectionRange(
+    Math.min(nuevoInicio, siguiente.length),
+    Math.min(nuevoFin, siguiente.length),
+  );
+}
+
+export function vigilarTextoSaltos(input) {
+  if (!input) return;
+  input.addEventListener('input', () => aplicarSaltos(input, false));
+  input.addEventListener('blur', () => aplicarSaltos(input, true));
+}
+
 export function claseEstatus(estatus) {
   const texto = String(estatus || '').toLowerCase();
   if (texto === 'programado') return 'estatus-programado';

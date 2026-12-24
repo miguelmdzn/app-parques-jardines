@@ -43,6 +43,10 @@
               <span class="btn-ico" aria-hidden="true">✿</span>
               <span id="btnVistaTexto">Registros</span>
             </button>
+            <button class="btn btn-secondary btn-bloom" type="button" id="btnImprimirEvidencias">
+              <span class="btn-ico" aria-hidden="true">❀</span>
+              <span>Imprimir evidencias</span>
+            </button>
             <button class="btn btn-primary btn-bloom" type="button" id="btnNueva">
               <span class="btn-ico" aria-hidden="true">✦</span>
               <span>Nueva solicitud</span>
@@ -117,6 +121,11 @@
               <option value="Programado">PROGRAMADO</option>
               <option value="Realizado">REALIZADO</option>
             </select>
+            <select class="toolbar-select" id="filtroTipo" aria-label="Filtrar por tipo">
+              <option value="">TODOS LOS TIPOS</option>
+              <option value="Normal">NORMAL</option>
+              <option value="Bienestar">BIENESTAR</option>
+            </select>
           </div>
           <div class="table-wrap">
             <table>
@@ -131,6 +140,7 @@
                   <th>Permiso</th>
                   <th>Recepción</th>
                   <th>Programada</th>
+                  <th>Tipo</th>
                   <th>Estatus</th>
                   <th></th>
                 </tr>
@@ -162,6 +172,7 @@
             <p>El número de permiso puede quedar vacío hasta que se tenga.</p>
           </div>
           <div class="modal-tools">
+            <button class="btn btn-secondary hidden" type="button" id="btnImprimirDetalle">Imprimir evidencia</button>
             <button class="modal-edit hidden" type="button" id="btnEditarDetalle" aria-label="Editar">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
@@ -192,9 +203,9 @@
                 <option value="Desbroce">DESBROCE</option>
               </select>
             </label>
-            <label class="field col-2">
+            <label class="field">
               <span class="field-label">Dirección <span class="req">*</span></span>
-              <input class="field-input" id="direccion" required placeholder="Calle, número y referencia">
+              <input class="field-input" id="direccion" required placeholder="Calle y número">
             </label>
             <label class="field">
               <span class="field-label">Tipo de localidad</span>
@@ -224,6 +235,13 @@
               </select>
             </label>
             <label class="field">
+              <span class="field-label">Tipo</span>
+              <select class="field-select" id="tipoSolicitud">
+                <option value="Normal">NORMAL</option>
+                <option value="Bienestar">BIENESTAR</option>
+              </select>
+            </label>
+            <label class="field">
               <span class="field-label">Fecha programada</span>
               <input class="field-input" id="fechaProgramada" type="date">
             </label>
@@ -237,6 +255,81 @@
             <button class="btn btn-primary" type="submit" id="btnGuardar">Guardar solicitud</button>
             <button class="btn btn-secondary" type="button" id="btnLimpiar">Limpiar</button>
             <button class="btn btn-secondary" type="button" id="btnCancelar">Cancelar</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <dialog class="modal" id="modalAtencion" aria-labelledby="tituloAtencion">
+      <div class="modal-card">
+        <div class="modal-ribbon" aria-hidden="true">
+          <svg viewBox="0 0 600 44" preserveAspectRatio="none">
+            <path d="M0,0 L600,0 L600,26 C470,48 330,8 190,30 C95,44 35,28 0,20 Z" fill="url(#modalRibbonAtencion)"/>
+            <defs>
+              <linearGradient id="modalRibbonAtencion" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#d5ebd9"/>
+                <stop offset="55%" stop-color="#f8f2e7"/>
+                <stop offset="100%" stop-color="#fadbe4"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="modal-head">
+          <div>
+            <h2 id="tituloAtencion">Atención de la poda</h2>
+            <p>Anota el turno, la fecha y las dos fotos. El domicilio y los demás datos salen de la solicitud.</p>
+          </div>
+          <div class="modal-tools">
+            <button class="modal-close" type="button" id="btnCerrarAtencion" aria-label="Cerrar">&times;</button>
+          </div>
+        </div>
+        <form id="formAtencion" autocomplete="off">
+          <div class="form-grid">
+            <label class="field">
+              <span class="field-label">Turno que se atendió <span class="req">*</span></span>
+              <select class="field-select" id="turnoAtencion" required>
+                <option value="">ELIGE EL TURNO</option>
+                <option value="Matutino">MATUTINO</option>
+                <option value="Vespertino">VESPERTINO</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label">Fecha que se atendió <span class="req">*</span></span>
+              <input class="field-input" id="fechaAtencion" type="date" required>
+            </label>
+            <label class="field col-2">
+              <span class="field-label">Domicilio</span>
+              <input class="field-input" id="atencionDomicilio" readonly>
+            </label>
+            <label class="field">
+              <span class="field-label">Tipo de localidad</span>
+              <input class="field-input" id="atencionTipoLocalidad" readonly>
+            </label>
+            <label class="field">
+              <span class="field-label">Tipo de servicio</span>
+              <input class="field-input" id="atencionTipoServicio" readonly>
+            </label>
+            <label class="field">
+              <span class="field-label">Número de permiso</span>
+              <input class="field-input" id="atencionPermiso" readonly>
+            </label>
+            <label class="field">
+              <span class="field-label">Colonia</span>
+              <input class="field-input" id="atencionColonia" readonly>
+            </label>
+            <label class="field">
+              <span class="field-label">Tipo</span>
+              <input class="field-input" id="atencionTipo" readonly>
+            </label>
+          </div>
+          <div class="form-photo-section">
+            <span class="field-label">Evidencia fotográfica (Foto 1 y Foto 2) <span class="req">*</span></span>
+            <p class="hint">Haz clic o arrastra las imágenes. También puedes pegar con Ctrl+V.</p>
+            <div class="drops-container" id="dropsAtencion"></div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit" id="btnGuardarAtencion">Guardar atención</button>
+            <button class="btn btn-secondary" type="button" id="btnCancelarAtencion">Cancelar</button>
           </div>
         </form>
       </div>

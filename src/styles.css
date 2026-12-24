@@ -1646,6 +1646,83 @@ body:has(.modal[open]) .app-shell {
   display: none;
 }
 
+#btnImprimirDetalle {
+  white-space: nowrap;
+}
+
+.form-photo-section {
+  margin-top: 14px;
+}
+
+.drops-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.drop-zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 140px;
+  border: 2px dashed rgba(62, 122, 88, 0.35);
+  border-radius: 22px;
+  background: rgba(255, 252, 247, 0.9);
+  color: var(--sage-deep);
+  cursor: pointer;
+  text-align: center;
+  padding: 10px;
+  overflow: hidden;
+}
+
+.drop-zone:hover,
+.drop-zone.over {
+  border-color: var(--pink-400);
+  background: var(--sage-100);
+}
+
+.drop-file-input {
+  display: none;
+}
+
+.drop-title {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.drop-hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.drop-img-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #1f2a24;
+}
+
+.btn-remove-photo {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 252, 247, 0.92);
+  color: var(--pink-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .modal.is-detalle .field-input:disabled,
 .modal.is-detalle .field-select:disabled {
   opacity: 1;
@@ -2058,6 +2135,40 @@ html.en-escritorio .toolbar-select {
   font-weight: 700;
 }
 
+.rq-dap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--sage-deep);
+}
+
+.rq-dap input {
+  width: 18px;
+  height: 18px;
+}
+
+.rq-total-edit {
+  width: 148px;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-grid {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 14px;
+}
+
+.detail-grid p {
+  margin: 0;
+  color: var(--sage-deep);
+  font-weight: 600;
+}
+
 .rq-totals {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -2109,6 +2220,7 @@ html.en-escritorio .toolbar-select {
   font-weight: 700;
   line-height: 1.15;
   text-transform: uppercase;
+  white-space: pre-wrap;
 }
 
 .rq-proveedor { left: 1.05cm; top: 3.05cm; width: 9.9cm; height: 1.05cm; font-size: 11pt; display: flex; align-items: flex-end; }
@@ -2122,6 +2234,7 @@ html.en-escritorio .toolbar-select {
 .rq-line { display: grid; grid-template-columns: 0.96cm 2.33cm 2.24cm 9.09cm 2.86cm 2.87cm 1.05cm; min-height: 0.46cm; font-size: 9pt; font-weight: 700; text-transform: uppercase; }
 .rq-line span { padding: 0.04cm 0.12cm 0; overflow: hidden; }
 .rq-c, .rq-u { text-align: center; }
+.rq-u, .rq-d { white-space: pre-wrap; }
 .rq-d { white-space: pre-wrap; word-break: break-word; }
 .rq-pu, .rq-pt { text-align: right; font-variant-numeric: tabular-nums; }
 .rq-objetivo { left: 1.08cm; top: 20.62cm; width: 13.35cm; height: 2.5cm; font-size: 9.5pt; white-space: pre-wrap; }
@@ -2129,7 +2242,8 @@ html.en-escritorio .toolbar-select {
 .rq-sub { top: 20.18cm; }
 .rq-iva { top: 21.28cm; }
 .rq-total { left: 17.4cm; top: 22.33cm; width: 2.85cm; height: 1.02cm; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; font-size: 6.5pt; line-height: 1.05; text-transform: none; padding-right: 0.06cm; }
-.rq-total-num { font-size: 8.5pt; }
+.rq-total-num { flex: 0 0 auto; font-size: 8.5pt; line-height: 1.05; white-space: nowrap; }
+#outRetIsr, #outRedCed { font-size: 5.5pt; line-height: 1; }
 .rq-elaboro, .rq-autdep, .rq-adq { top: 24.95cm; height: 1.85cm; font-size: 10pt; text-align: center; white-space: pre-wrap; }
 .rq-elaboro { left: 1.05cm; width: 6.15cm; }
 .rq-autdep { left: 7.5cm; width: 6.15cm; }

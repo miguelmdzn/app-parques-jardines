@@ -1,313 +1,162 @@
-import { bindToast, paginaVigente, vigilarTexto } from './ui.js';
+import { deleteRequisicion, getAllRequisiciones, initDatabase } from './db.js';
+import { TablePaginator } from './table-pagination.js';
+import { $, bindToast, botonesFila, dinero, esc, fmtFecha, paginaVigente, showToast, soltarToast, vigilarTexto } from './ui.js';
 
-const $ = (id) => document.getElementById(id);
-const DRAFT_KEY = 'requi-borrador-v1';
-const OFFSET_KEY = 'requi-ajuste-impresion';
-const esc = (value) => String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let paginator = null;
+let todas = [];
+let detalleId = '';
 
-let lineSeq = 1;
-let lineas = [];
-
-function lineaVacia() {
-  lineSeq += 1;
-  return { id: lineSeq, cantidad: '', unidad: '', descripcion: '', unitario: '' };
+function coincide(fila, texto) {
+  if (!texto) return true;
+  const bolsa = [fila.proveedor, fila.no_partida, fila.no_prov, fila.objetivo, fila.elaboro, fila.lugar]
+    .join(' ')
+    .toLowerCase();
+  return bolsa.includes(texto);
 }
 
-function hoyIso() {
-  const hoy = new Date();
-  const m = String(hoy.getMonth() + 1).padStart(2, '0');
-  const d = String(hoy.getDate()).padStart(2, '0');
-  return `${hoy.getFullYear()}-${m}-${d}`;
+function visibles() {
+  const texto = $('buscarRequi').value.trim().toLowerCase();
+  return todas.filter((fila) => coincide(fila, texto));
 }
 
-function fechaImpresa(iso) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
-  if (!match) return '';
-  return `${match[3]}/${match[2]}/${match[1]}`;
-}
-
-function parseNum(value) {
-  let text = String(value ?? '').trim().replace(/\$/g, '').replace(/\s/g, '');
-  if (!text) return null;
-  if (text.includes(',') && text.includes('.')) {
-    text = text.lastIndexOf(',') > text.lastIndexOf('.')
-      ? text.replace(/\./g, '').replace(',', '.')
-      : text.replace(/,/g, '');
-  } else if (text.includes(',')) text = text.replace(',', '.');
-  if (!/^-?\d+(\.\d+)?$/.test(text)) return null;
-  const number = Number(text);
-  return Number.isFinite(number) ? number : null;
-}
-
-function fmtCantidad(value) {
-  const number = parseNum(value);
-  if (number == null) return String(value || '').trim();
-  return number.toLocaleString('es-MX', { maximumFractionDigits: 3 });
-}
-
-function fmtMoney(number) {
-  if (number == null || !Number.isFinite(number)) return '';
-  return number.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-function leerLinea(row) {
-  return {
-    id: Number(row.dataset.id),
-    cantidad: row.querySelector('[data-k="cantidad"]').value,
-    unidad: row.querySelector('[data-k="unidad"]').value,
-    descripcion: row.querySelector('[data-k="descripcion"]').value,
-    unitario: row.querySelector('[data-k="unitario"]').value,
-  };
-}
-
-function leerFormulario() {
-  lineas = [...document.querySelectorAll('#lineasBody tr')].map(leerLinea);
-  const partidas = lineas.map((linea) => {
-    const cantidad = parseNum(linea.cantidad);
-    const unitario = parseNum(linea.unitario);
-    const tieneTexto = [linea.cantidad, linea.unidad, linea.descripcion, linea.unitario].some((parte) => String(parte || '').trim());
-    const importe = cantidad != null && unitario != null ? cantidad * unitario : null;
-    return { ...linea, cantidadNum: cantidad, unitario, importe, tieneTexto };
-  }).filter((linea) => linea.tieneTexto);
-  const subtotal = partidas.reduce((acc, linea) => acc + (linea.importe || 0), 0);
-  const tasa = parseNum($('ivaTasa').value);
-  const ivaAuto = tasa == null ? 0 : subtotal * (tasa / 100);
-  const ivaManual = parseNum($('ivaManual').value);
-  const totalManual = parseNum($('totalManual').value);
-  const iva = ivaManual == null ? ivaAuto : ivaManual;
-  const total = totalManual == null ? subtotal + iva : totalManual;
-  return {
-    proveedor: $('proveedor').value.trim(),
-    direccion: $('direccion').value.trim(),
-    lugar: $('lugar').value.trim(),
-    aut: $('autPresupuestal').value.trim(),
-    partida: $('noPartida').value.trim(),
-    noProv: $('noProv').value.trim(),
-    fecha: $('fecha').value,
-    objetivo: $('objetivo').value.trim(),
-    elaboro: $('elaboro').value.trim(),
-    autorizoDep: $('autorizoDep').value.trim(),
-    autorizoAdq: $('autorizoAdq').value.trim(),
-    partidas,
-    retIsr: parseNum($('retIsr').value) ?? 0,
-    redCedular: parseNum($('redCedular').value) ?? 0,
-    subtotal,
-    iva,
-    total,
-    hayPartidas: partidas.length > 0,
-  };
-}
-
-function ajustarCaja(el) {
-  if (!el || el.tagName !== 'TEXTAREA') return;
-  el.style.height = 'auto';
-  el.style.height = `${Math.max(el.scrollHeight, 48)}px`;
-}
-
-function pintarHoja(data) {
-  $('outProveedor').textContent = data.proveedor;
-  $('outDireccion').textContent = data.direccion;
-  $('outLugar').textContent = data.lugar;
-  $('outAut').textContent = data.aut;
-  $('outPartida').textContent = data.partida;
-  $('outNoProv').textContent = data.noProv;
-  $('outFecha').textContent = fechaImpresa(data.fecha);
-  $('outObjetivo').textContent = data.objetivo;
-  $('outElaboro').textContent = data.elaboro;
-  $('outAutDep').textContent = data.autorizoDep;
-  $('outAdq').textContent = data.autorizoAdq;
-  $('outSubtotal').textContent = data.hayPartidas ? fmtMoney(data.subtotal) : '';
-  $('outIva').textContent = data.hayPartidas ? fmtMoney(data.iva) : '';
-  const mostrarTotal = data.hayPartidas || parseNum($('totalManual').value) != null;
-  $('outRetIsr').textContent = mostrarTotal ? `Ret ISR $${fmtMoney(data.retIsr)}` : '';
-  $('outTotalNum').textContent = mostrarTotal ? fmtMoney(data.total) : '';
-  $('outRedCed').textContent = mostrarTotal ? `Red Cedular $${fmtMoney(data.redCedular)}` : '';
-  $('outPartidas').innerHTML = data.partidas.map((linea) => `
-    <div class="rq-line">
-      <span></span>
-      <span class="rq-c">${esc(fmtCantidad(linea.cantidad))}</span>
-      <span class="rq-u">${esc(linea.unidad)}</span>
-      <span class="rq-d">${esc(linea.descripcion)}</span>
-      <span class="rq-pu">${linea.unitario == null ? '' : esc(fmtMoney(linea.unitario))}</span>
-      <span class="rq-pt">${linea.importe == null ? '' : esc(fmtMoney(linea.importe))}</span>
-      <span></span>
-    </div>`).join('');
-  const alto = $('outPartidas').scrollHeight;
-  const limite = $('outPartidas').clientHeight;
-  const aviso = $('avisoPartidas');
-  if (aviso) aviso.classList.toggle('hidden', !(limite > 0 && data.partidas.length > 0 && alto > limite + 2));
-  document.querySelectorAll('#lineasBody tr').forEach((row) => {
-    const linea = data.partidas.find((item) => item.id === Number(row.dataset.id));
-    const celda = row.querySelector('[data-importe]');
-    if (celda) celda.textContent = linea && linea.importe != null ? fmtMoney(linea.importe) : '';
-  });
-  $('lblSubtotal').textContent = data.hayPartidas ? fmtMoney(data.subtotal) : '—';
-  $('lblIva').textContent = data.hayPartidas ? fmtMoney(data.iva) : '—';
-  $('lblTotal').textContent = data.hayPartidas ? fmtMoney(data.total) : '—';
-  $('lblRetIsr').textContent = `$${fmtMoney(data.retIsr)}`;
-  $('lblRedCed').textContent = `$${fmtMoney(data.redCedular)}`;
-  document.querySelectorAll('#formRequi textarea').forEach(ajustarCaja);
-}
-
-function vigilarLineas() {
-  document.querySelectorAll('#lineasBody [data-k="unidad"], #lineasBody [data-k="descripcion"]').forEach((el) => vigilarTexto(el));
-}
-
-function filaHtml(linea) {
-  return `
-    <tr data-id="${linea.id}">
-      <td><input class="field-input" data-k="cantidad" data-keep-case="true" inputmode="decimal" value="${esc(linea.cantidad)}"></td>
-      <td><input class="field-input" data-k="unidad" value="${esc(linea.unidad)}" placeholder="PZA"></td>
-      <td><textarea class="field-input rq-desc" data-k="descripcion" rows="2">${esc(linea.descripcion)}</textarea></td>
-      <td><input class="field-input rq-money" data-k="unitario" data-keep-case="true" inputmode="decimal" value="${esc(linea.unitario)}"></td>
-      <td class="rq-importe" data-importe></td>
-      <td><button type="button" class="btn btn-danger" data-quitar title="Quitar partida">×</button></td>
-    </tr>`;
-}
-
-function dibujarLineas() {
-  $('lineasBody').innerHTML = lineas.map(filaHtml).join('');
-  vigilarLineas();
-}
-
-function guardarBorrador() {
-  const data = {
-    proveedor: $('proveedor').value,
-    direccion: $('direccion').value,
-    lugar: $('lugar').value,
-    aut: $('autPresupuestal').value,
-    partida: $('noPartida').value,
-    noProv: $('noProv').value,
-    fecha: $('fecha').value,
-    objetivo: $('objetivo').value,
-    elaboro: $('elaboro').value,
-    autorizoDep: $('autorizoDep').value,
-    autorizoAdq: $('autorizoAdq').value,
-    ivaTasa: $('ivaTasa').value,
-    ivaManual: $('ivaManual').value,
-    totalManual: $('totalManual').value,
-    retIsr: $('retIsr').value,
-    redCedular: $('redCedular').value,
-    lineas,
-  };
-  try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(data)); } catch { /* el formulario sigue en pantalla */ }
-}
-
-function aplicarAjuste() {
-  const x = Number($('ajusteX').value) || 0;
-  const y = Number($('ajusteY').value) || 0;
-  $('rqPage').style.transform = `translate(${x}mm, ${y}mm)`;
-  try { localStorage.setItem(OFFSET_KEY, JSON.stringify({ x, y })); } catch { /* se mantiene en los campos */ }
-}
-
-function actualizar() {
-  lineas = [...document.querySelectorAll('#lineasBody tr')].map(leerLinea);
-  pintarHoja(leerFormulario());
-  guardarBorrador();
-}
-
-function agregarLinea() {
-  lineas = [...document.querySelectorAll('#lineasBody tr')].map(leerLinea);
-  lineas.push(lineaVacia());
-  dibujarLineas();
-  actualizar();
-  const filas = document.querySelectorAll('#lineasBody tr');
-  filas[filas.length - 1]?.querySelector('input')?.focus();
-}
-
-function limpiar() {
-  ['proveedor', 'direccion', 'lugar', 'autPresupuestal', 'noPartida', 'noProv', 'objetivo', 'elaboro', 'autorizoDep', 'autorizoAdq', 'ivaManual', 'totalManual'].forEach((id) => { $(id).value = ''; });
-  $('fecha').value = hoyIso();
-  $('ivaTasa').value = '16';
-  $('retIsr').value = '0.00';
-  $('redCedular').value = '0.00';
-  lineSeq = 1;
-  lineas = Array.from({ length: 6 }, lineaVacia);
-  dibujarLineas();
-  actualizar();
-}
-
-function imprimir() {
-  actualizar();
-  const titulo = document.title;
-  document.title = ' ';
-  const restaurar = () => {
-    document.title = titulo;
-    window.removeEventListener('afterprint', restaurar);
-  };
-  window.addEventListener('afterprint', restaurar);
-  window.print();
-}
-
-function cargarBorrador() {
-  let data = null;
-  try { data = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null'); } catch { data = null; }
-  if (!data) {
-    $('fecha').value = hoyIso();
-    lineas = Array.from({ length: 6 }, lineaVacia);
+function pintar() {
+  const lista = visibles();
+  $('total').textContent = String(lista.length);
+  $('lblTotalRequi').textContent = lista.length === 1 ? '1 requisición' : `${lista.length} requisiciones`;
+  const pagina = paginator.getCurrentSlice(lista);
+  if (pagina.length === 0) {
+    $('tablaRequi').innerHTML = '<tr><td colspan="6" class="empty">No hay requisiciones. Agrega una nueva.</td></tr>';
+    paginator.update(lista.length);
     return;
   }
-  $('proveedor').value = data.proveedor || '';
-  $('direccion').value = data.direccion || '';
-  $('lugar').value = data.lugar || '';
-  $('autPresupuestal').value = data.aut || '';
-  $('noPartida').value = data.partida || '';
-  $('noProv').value = data.noProv || '';
-  $('fecha').value = data.fecha || hoyIso();
-  $('objetivo').value = data.objetivo || '';
-  $('elaboro').value = data.elaboro || '';
-  $('autorizoDep').value = data.autorizoDep || '';
-  $('autorizoAdq').value = data.autorizoAdq || '';
-  $('ivaTasa').value = data.ivaTasa || '16';
-  $('ivaManual').value = data.ivaManual || '';
-  $('totalManual').value = data.totalManual || '';
-  $('retIsr').value = data.retIsr || '0.00';
-  $('redCedular').value = data.redCedular || '0.00';
-  lineas = Array.isArray(data.lineas) && data.lineas.length
-    ? data.lineas.map((linea) => ({ ...lineaVacia(), ...linea, id: lineaVacia().id }))
-    : Array.from({ length: 6 }, lineaVacia);
+  $('tablaRequi').innerHTML = pagina.map((fila) => `
+    <tr>
+      <td>${esc(fmtFecha(fila.fecha))}</td>
+      <td>${esc(fila.proveedor || '—')}</td>
+      <td>${esc(fila.no_partida || '—')}</td>
+      <td title="${esc(fila.objetivo || '')}">${esc(fila.objetivo || '—')}</td>
+      <td>${esc(dinero(fila.total))}</td>
+      <td class="acciones">${botonesFila(fila.id)}</td>
+    </tr>
+  `).join('');
+  paginator.update(lista.length);
 }
 
-function cargarAjuste() {
-  try {
-    const data = JSON.parse(localStorage.getItem(OFFSET_KEY) || '{}');
-    if (data && typeof data.x === 'number') $('ajusteX').value = data.x;
-    if (data && typeof data.y === 'number') $('ajusteY').value = data.y;
-  } catch { /* sin ajuste guardado */ }
-  aplicarAjuste();
+function lineaDetalle(etiqueta, valor) {
+  return `<p><strong>${esc(etiqueta)}:</strong> ${esc(valor || '—')}</p>`;
 }
 
-export function iniciar() {
+function abrirDetalle(fila) {
+  detalleId = fila.id;
+  const partidas = (fila.lineas || []).filter((linea) =>
+    [linea.cantidad, linea.unidad, linea.descripcion, linea.unitario, linea.importe]
+      .some((parte) => String(parte || '').trim()));
+  const tabla = partidas.length
+    ? `<div class="table-wrap"><table><thead><tr><th>Cant.</th><th>Unidad</th><th>Descripción</th><th>P. unitario</th><th>Importe</th></tr></thead><tbody>
+        ${partidas.map((linea) => `<tr>
+          <td>${esc(linea.cantidad)}</td>
+          <td>${esc(linea.unidad)}</td>
+          <td>${esc(linea.descripcion)}</td>
+          <td>${esc(linea.unitario)}</td>
+          <td>${esc(linea.importe)}</td>
+        </tr>`).join('')}
+      </tbody></table></div>`
+    : '<p>Sin partidas.</p>';
+  $('detalleRequiCuerpo').innerHTML = [
+    lineaDetalle('Fecha', fmtFecha(fila.fecha)),
+    lineaDetalle('Proveedor', fila.proveedor),
+    lineaDetalle('Dirección', fila.direccion),
+    lineaDetalle('Lugar de entrega', fila.lugar),
+    lineaDetalle('Aut. presupuestal', fila.aut_presupuestal),
+    lineaDetalle('No. partida', fila.no_partida),
+    lineaDetalle('No. prov. municipal', fila.no_prov),
+    lineaDetalle('Objetivo', fila.objetivo),
+    lineaDetalle('Elaboró', fila.elaboro),
+    lineaDetalle('Autorizó departamento', fila.autorizo_dep),
+    lineaDetalle('Autorizó adquisiciones', fila.autorizo_adq),
+    lineaDetalle('DAP', fila.dap ? 'Sí' : 'No'),
+    lineaDetalle('Subtotal', dinero(fila.subtotal)),
+    lineaDetalle('IVA', dinero(fila.iva)),
+    ...(fila.dap ? [] : [
+      lineaDetalle('Ret ISR', dinero(fila.ret_isr)),
+      lineaDetalle('Ret Cedular', dinero(fila.red_cedular)),
+    ]),
+    lineaDetalle('Total', dinero(fila.total)),
+  ].join('') + tabla;
+  $('btnEditarDetalle').href = `requisicion.html?id=${encodeURIComponent(fila.id)}`;
+  $('modalDetalleRequi').showModal();
+}
+
+function cerrarDetalle() {
+  detalleId = '';
+  $('modalDetalleRequi')?.close();
+}
+
+async function recargar() {
+  todas = await getAllRequisiciones();
+  pintar();
+}
+
+export async function iniciar() {
   if (!paginaVigente('adquisiciones')) return;
+  paginator?.destroy();
+  detalleId = '';
   bindToast();
-  cargarBorrador();
-  dibujarLineas();
-  cargarAjuste();
-  ['proveedor', 'direccion', 'lugar', 'autPresupuestal', 'noPartida', 'noProv', 'objetivo', 'elaboro', 'autorizoDep', 'autorizoAdq'].forEach((id) => vigilarTexto($(id)));
-  actualizar();
-  $('formRequi').addEventListener('input', actualizar);
-  $('lineasBody').addEventListener('click', (event) => {
-    const btn = event.target.closest('[data-quitar]');
-    if (!btn) return;
-    const filas = [...document.querySelectorAll('#lineasBody tr')];
-    if (filas.length === 1) {
-      filas[0].querySelectorAll('input, textarea').forEach((input) => { input.value = ''; });
-      actualizar();
+  vigilarTexto($('buscarRequi'));
+  paginator = new TablePaginator({
+    containerId: 'tablePagination',
+    onPageChange: () => pintar(),
+    storageKey: 'paginator_requisiciones',
+  });
+  $('buscarRequi').addEventListener('input', () => {
+    paginator.currentPage = 1;
+    pintar();
+  });
+  $('btnCerrarDetalle')?.addEventListener('click', cerrarDetalle);
+  $('btnCerrarDetalleX')?.addEventListener('click', cerrarDetalle);
+  $('modalDetalleRequi')?.addEventListener('close', () => {
+    soltarToast();
+    detalleId = '';
+  });
+  $('tablaRequi').addEventListener('click', async (event) => {
+    const ver = event.target.closest('[data-ver]');
+    if (ver) {
+      const fila = todas.find((item) => item.id === ver.dataset.ver);
+      if (fila) abrirDetalle(fila);
       return;
     }
-    btn.closest('tr')?.remove();
-    actualizar();
+    const editar = event.target.closest('[data-editar]');
+    if (editar) {
+      const enlace = document.createElement('a');
+      enlace.href = `requisicion.html?id=${encodeURIComponent(editar.dataset.editar)}`;
+      enlace.hidden = true;
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      return;
+    }
+    const eliminar = event.target.closest('[data-eliminar]');
+    if (!eliminar) return;
+    const fila = todas.find((item) => item.id === eliminar.dataset.eliminar);
+    if (!fila) return;
+    const nombre = fila.proveedor || 'esta requisición';
+    if (!window.confirm(`¿Borrar ${nombre}? Esta acción no se puede deshacer.`)) return;
+    try {
+      await deleteRequisicion(fila.id);
+      if (detalleId === fila.id) cerrarDetalle();
+      showToast('ok', 'Requisición borrada.');
+      await recargar();
+    } catch (err) {
+      showToast('error', err?.message || 'No se pudo borrar la requisición.');
+    }
   });
-  $('btnAgregar').addEventListener('click', agregarLinea);
-  $('btnLimpiar').addEventListener('click', limpiar);
-  $('btnImprimir').addEventListener('click', imprimir);
-  $('btnVista').addEventListener('click', () => {
-    $('modalVista').classList.remove('hidden');
-    actualizar();
-  });
-  $('btnCerrarVista').addEventListener('click', () => $('modalVista').classList.add('hidden'));
-  $('ajusteX').addEventListener('input', aplicarAjuste);
-  $('ajusteY').addEventListener('input', aplicarAjuste);
+  try {
+    await initDatabase();
+    if (!paginaVigente('adquisiciones')) return;
+    await recargar();
+  } catch (err) {
+    showToast('error', err?.message || 'No se pudieron cargar las requisiciones.');
+  }
 }
 
 iniciar();
